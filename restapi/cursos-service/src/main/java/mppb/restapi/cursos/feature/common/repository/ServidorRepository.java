@@ -2,6 +2,7 @@ package mppb.restapi.cursos.feature.common.repository;
 
 import mppb.restapi.common.core.repository.BaseRepository;
 import mppb.restapi.cursos.feature.common.entities.Servidor;
+import mppb.restapi.cursos.feature.common.projection.DesignacaoAtivaParticipanteProjection;
 import org.springframework.data.jpa.repository.Query;
 import mppb.restapi.cursos.feature.common.projection.ServidorProjection;
 import org.springframework.data.repository.query.Param;
@@ -77,12 +78,42 @@ public interface ServidorRepository extends BaseRepository<Servidor, Long> {
                         "    f.nome                                                  AS cargoNome, " +
                         "    CASE WHEN tc.tipo = 'S' THEN 'Servidor' ELSE 'Membro' END AS tipoCargoNome, " +
                         "    CASE WHEN s.ativo = 'A' THEN 'ATIVO' ELSE 'INATIVO' END   AS situacao, " +
-                        "    s.datasaida                                              AS dataSaida " +
+                        "    s.datasaida                                              AS dataSaida, " +
+                        "    COALESCE( " +
+                        "        (SELECT COALESCE(NULLIF(TRIM(m.orgao_nome), ''), NULLIF(TRIM(m.orgao_execucao_nome), ''), NULLIF(TRIM(m.funcao_nome), '')) " +
+                        "         FROM diariooficial.mapa_por_membro_vw m " +
+                        "         WHERE m.ativo = 'A' " +
+                        "           AND m.servidor_matricula::text = s.matricula " +
+                        "           AND UPPER(TRIM(m.designacao_tipoletra)) = CASE WHEN tc.tipo = 'S' THEN 'L' ELSE 'T' END " +
+                        "           AND (NULLIF(TRIM(m.orgao_nome), '') IS NOT NULL OR NULLIF(TRIM(m.orgao_execucao_nome), '') IS NOT NULL OR NULLIF(TRIM(m.funcao_nome), '') IS NOT NULL) " +
+                        "         ORDER BY m.designacao_data_inicial DESC NULLS LAST, m.designacao_id DESC " +
+                        "         LIMIT 1), " +
+                        "        NULLIF(TRIM(st.nome), ''), " +
+                        "        NULLIF(TRIM(po.nome), ''), " +
+                        "        NULLIF(TRIM(o.sigla), '') " +
+                        "    ) AS lotacaoNome, " +
+                        "    (SELECT " +
+                        "         CASE " +
+                        "             WHEN NULLIF(TRIM(m.funcao_nome), '') IS NOT NULL " +
+                        "              AND NULLIF(TRIM(m.orgao_nome), '') IS NOT NULL " +
+                        "              AND UPPER(TRIM(m.funcao_nome)) <> UPPER(TRIM(m.orgao_nome)) " +
+                        "             THEN TRIM(m.funcao_nome) || ' - ' || TRIM(m.orgao_nome) " +
+                        "             ELSE COALESCE(NULLIF(TRIM(m.funcao_nome), ''), NULLIF(TRIM(m.orgao_nome), '')) " +
+                        "         END " +
+                        "     FROM diariooficial.mapa_por_membro_vw m " +
+                        "     WHERE m.ativo = 'A' " +
+                        "       AND m.servidor_matricula::text = s.matricula " +
+                        "       AND (NULLIF(TRIM(m.funcao_nome), '') IS NOT NULL OR NULLIF(TRIM(m.orgao_nome), '') IS NOT NULL) " +
+                        "     ORDER BY m.designacao_data_inicial DESC NULLS LAST, m.designacao_id DESC " +
+                        "     LIMIT 1)                                               AS designacaoNome " +
                         "FROM public.servidor s " +
                         "LEFT JOIN public.pessoa p ON p.id = s.id_pessoa " +
                         "LEFT JOIN public.pessoafisica pf ON pf.id_pessoa = p.id " +
                         "LEFT JOIN recursoshumanos.funcao f ON f.id = s.id_cargo " +
                         "LEFT JOIN recursoshumanos.tipocargo tc ON tc.id = f.id_tipocargo " +
+                        "LEFT JOIN public.setor st ON st.id = s.id_setor AND st.excluido = false " +
+                        "LEFT JOIN public.orgao o ON o.id_pessoa = st.id_orgao AND o.excluido = false " +
+                        "LEFT JOIN public.pessoa po ON po.id = o.id_pessoa AND po.excluido = false " +
                         "WHERE s.id = :id " +
                         "LIMIT 1", nativeQuery = true)
         Optional<ServidorProjection> buscarServidorPorId(@Param("id") Integer id);
@@ -125,5 +156,26 @@ public interface ServidorRepository extends BaseRepository<Servidor, Long> {
                         "AND s.ativo = 'A' " +
                         "LIMIT 1", nativeQuery = true)
         Optional<Integer> findIdServidorByLogin(@Param("login") String login);
+
+        @Query(value = "SELECT " +
+                        "    m.designacao_id AS designacaoId, " +
+                        "    TRIM(m.designacao_tipoletra) AS tipoLetra, " +
+                        "    m.designacao_tipo AS tipoDescricao, " +
+                        "    m.funcao_nome AS funcaoNome, " +
+                        "    m.orgao_nome AS orgaoNome, " +
+                        "    m.orgao_execucao_nome AS orgaoExecucaoNome, " +
+                        "    m.ato_numero AS atoNumero, " +
+                        "    m.designacao_data_inicial AS dataInicial, " +
+                        "    m.designacao_data_final AS dataFinal, " +
+                        "    m.diario_oficial_data_publicacao AS dataPublicacao " +
+                        "FROM public.servidor s " +
+                        "JOIN diariooficial.mapa_por_membro_vw m ON m.servidor_matricula::text = s.matricula " +
+                        "WHERE s.id = :idServidor " +
+                        "  AND m.ativo = 'A' " +
+                        "ORDER BY " +
+                        "    CASE WHEN UPPER(TRIM(m.designacao_tipoletra)) = 'F' THEN 0 ELSE 1 END, " +
+                        "    m.designacao_data_inicial DESC NULLS LAST, " +
+                        "    m.designacao_id DESC", nativeQuery = true)
+        List<DesignacaoAtivaParticipanteProjection> buscarDesignacoesAtivasPorServidorId(@Param("idServidor") Integer idServidor);
 
 }
