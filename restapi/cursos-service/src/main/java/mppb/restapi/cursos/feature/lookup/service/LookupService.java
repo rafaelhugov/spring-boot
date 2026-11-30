@@ -81,6 +81,6 @@ public class LookupService {
 
     @Transactional(readOnly = true)
     public List<Estado> findAllEstados() {
-        return estadoRepository.findAllByOrderBySiglaAsc();
+        return estadoRepository.findAllBrasilOrderBySiglaAsc();
     }
 }
