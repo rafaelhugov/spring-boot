@@ -15,3 +15,4 @@
    - `GET /public/publicos-alvo`
 5. **Testes**:
    - Criar `InscricaoServicePublicaUfPublicoAlvoTest` validando persistência e erros quando UF ou Público-Alvo são omitidos/inexistentes.
+

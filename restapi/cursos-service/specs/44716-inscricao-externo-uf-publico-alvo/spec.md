@@ -5,12 +5,12 @@
 - **Serviço:** `cursos-service`
 
 ## 1. Contexto e Objetivo
-Permitir que, na inscrição pública de usuário externo (`POST /public/inscricoes/{hash}/externo`), sejam informados e persistidos na entidade `Inscricao` (`curso.inscricao`):
-1. A **UF** da pessoa (`id_estado` → `public.estado`);
-2. O **Público-Alvo** a que ela pertence (`id_publicoalvo` → `curso.publicoalvo`), utilizando a mesma fonte de dados do cadastro de curso.
+Permitir que, na inscrição pública de usuário externo (`POST /public/inscricoes/{hash}/externo`), sejam informados e persistidos:
+1. A **UF** da pessoa (`id_estado` → `public.estado`) no cadastro do `Participante` (`curso.participante`), atualizável na re-inscrição;
+2. O **Público-Alvo** a que ela pertence (`id_publicoalvo` → `curso.publicoalvo`) na `Inscricao` (`curso.inscricao`), utilizando a mesma fonte de dados do cadastro de curso.
 
 ## 2. Requisitos Funcionais
-- **RF01:** Adicionar colunas `id_estado` (FK `public.estado`) e `id_publicoalvo` (FK `curso.publicoalvo`) na tabela `curso.inscricao` via script SQL idempotente.
+- **RF01:** Adicionar coluna `id_estado` (FK `public.estado`) em `curso.participante` e `id_publicoalvo` (FK `curso.publicoalvo`) em `curso.inscricao` via script SQL idempotente.
 - **RF02:** Expor endpoints públicos em `PublicController`:
   - `GET /public/estados` — lista todas as UFs ordenadas por sigla.
   - `GET /public/publicos-alvo` — lista os públicos-alvo disponíveis (reutilizando `LookupService` e `PublicoAlvoDto`).
@@ -23,3 +23,4 @@ Permitir que, na inscrição pública de usuário externo (`POST /public/inscric
 - Inscrição pública externa válida persiste `id_estado` e `id_publicoalvo` em `curso.inscricao` e retorna os respectivos objetos no `InscricaoDto`.
 - Endpoints `GET /public/estados` e `GET /public/publicos-alvo` respondem sem exigir autenticação.
 - Testes unitários de `InscricaoService` cobrindo sucesso e falhas de validação passam.
+

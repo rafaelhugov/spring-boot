@@ -14,12 +14,12 @@ import mppb.restapi.cursos.feature.inscricao.dto.InscricaoDto;
 import mppb.restapi.cursos.feature.inscricao.entity.Inscricao;
 import mppb.restapi.cursos.feature.inscricao.repository.InscricaoConfirmacaoTokenRepository;
 import mppb.restapi.cursos.feature.inscricao.repository.InscricaoRepository;
-import mppb.restapi.cursos.feature.lookup.dto.EstadoDto;
 import mppb.restapi.cursos.feature.lookup.dto.PublicoAlvoDto;
 import mppb.restapi.cursos.feature.lookup.entities.Estado;
 import mppb.restapi.cursos.feature.lookup.entities.PublicoAlvo;
 import mppb.restapi.cursos.feature.lookup.repository.EstadoRepository;
 import mppb.restapi.cursos.feature.lookup.repository.PublicoAlvoRepository;
+import mppb.restapi.cursos.feature.participante.converter.ParticipanteConverter;
 import mppb.restapi.cursos.feature.participante.dto.InscricaoPublicaDto;
 import mppb.restapi.cursos.feature.participante.dto.ParticipanteDto;
 import mppb.restapi.cursos.feature.participante.entity.Participante;
@@ -70,8 +70,11 @@ class InscricaoServicePublicaUfPublicoAlvoTest {
     private EstadoRepository estadoRepository;
     @Mock
     private PublicoAlvoRepository publicoAlvoRepository;
+    @Mock
+    private ParticipanteConverter participanteConverter;
 
     private InscricaoService inscricaoService;
+    private ParticipanteService realParticipanteService;
     private UUID hash;
     private Curso curso;
     private Participante participante;
@@ -90,8 +93,15 @@ class InscricaoServicePublicaUfPublicoAlvoTest {
                 participanteRepository,
                 emailService,
                 frequenciaService,
-                estadoRepository,
                 publicoAlvoRepository);
+
+        realParticipanteService = new ParticipanteService(
+                entityManager,
+                participanteRepository,
+                servidorService,
+                participanteConverter,
+                cursoRepository,
+                estadoRepository);
 
         hash = UUID.randomUUID();
         PublicoAlvo externoCurso = PublicoAlvo.builder()
@@ -112,27 +122,22 @@ class InscricaoServicePublicaUfPublicoAlvoTest {
                 .tipo(TipoParticipanteEnum.EXTERNO)
                 .build();
         participante.setId(99L);
+    }
 
+    @Test
+    void devePersistirPublicoAlvoNaInscricaoPublica() {
         when(cursoRepository.findByHashInscricao(hash)).thenReturn(Optional.of(curso));
         when(cursoService.isPeriodoInscricaoValido(curso)).thenReturn(true);
         when(participanteService.findOrCreateParticipanteExterno(any())).thenReturn(participante);
         when(inscricaoRepository.existsByCursoAndParticipante(curso, participante)).thenReturn(false);
-    }
-
-    @Test
-    void devePersistirUfEPublicoAlvoNaInscricaoPublica() {
-        Estado pb = Estado.builder().nome("Paraíba").sigla("PB").build();
-        pb.setId(15L);
 
         PublicoAlvo estudantes = PublicoAlvo.builder().nome("Estudantes").internoExterno("E").build();
         estudantes.setId(22L);
 
-        when(estadoRepository.findById(15L)).thenReturn(Optional.of(pb));
         when(publicoAlvoRepository.findById(22L)).thenReturn(Optional.of(estudantes));
         when(inscricaoRepository.save(any(Inscricao.class))).thenAnswer(inv -> inv.getArgument(0));
 
         InscricaoDto dtoEsperado = new InscricaoDto();
-        dtoEsperado.setEstado(EstadoDto.builder().id(15L).nome("Paraíba").sigla("PB").build());
         dtoEsperado.setPublicoAlvo(PublicoAlvoDto.builder().id(22L).nome("Estudantes").internoExterno("E").build());
         when(inscricaoConverter.toDto(any(Inscricao.class))).thenReturn(dtoEsperado);
         when(participanteService.toEnrichedDto(participante)).thenReturn(new ParticipanteDto());
@@ -151,28 +156,17 @@ class InscricaoServicePublicaUfPublicoAlvoTest {
 
         ArgumentCaptor<Inscricao> captor = ArgumentCaptor.forClass(Inscricao.class);
         verify(inscricaoRepository).save(captor.capture());
-        assertEquals(15L, captor.getValue().getEstado().getId());
         assertEquals(22L, captor.getValue().getPublicoAlvo().getId());
-        assertEquals("PB", resultado.getEstado().getSigla());
         assertEquals("Estudantes", resultado.getPublicoAlvo().getNome());
     }
 
     @Test
-    void deveFalharQuandoUfNaoInformada() {
-        InscricaoPublicaDto payload = InscricaoPublicaDto.builder()
-                .nome("Maria Externa")
-                .cpf("12345678901")
-                .idPublicoAlvo(22L)
-                .build();
-
-        BusinessRuleException ex = assertThrows(BusinessRuleException.class,
-                () -> inscricaoService.realizarInscricaoPublica(hash, payload));
-        assertTrue(ex.getMessage().contains("UF"));
-        verify(inscricaoRepository, never()).save(any());
-    }
-
-    @Test
     void deveFalharQuandoPublicoAlvoNaoInformado() {
+        when(cursoRepository.findByHashInscricao(hash)).thenReturn(Optional.of(curso));
+        when(cursoService.isPeriodoInscricaoValido(curso)).thenReturn(true);
+        when(participanteService.findOrCreateParticipanteExterno(any())).thenReturn(participante);
+        when(inscricaoRepository.existsByCursoAndParticipante(curso, participante)).thenReturn(false);
+
         InscricaoPublicaDto payload = InscricaoPublicaDto.builder()
                 .nome("Maria Externa")
                 .cpf("12345678901")
@@ -183,5 +177,42 @@ class InscricaoServicePublicaUfPublicoAlvoTest {
                 () -> inscricaoService.realizarInscricaoPublica(hash, payload));
         assertTrue(ex.getMessage().toLowerCase().contains("público-alvo"));
         verify(inscricaoRepository, never()).save(any());
+    }
+
+    @Test
+    void devePersistirEAtualizarUfNoParticipanteExterno() {
+        Estado pb = Estado.builder().nome("Paraíba").sigla("PB").build();
+        pb.setId(15L);
+
+        when(estadoRepository.findById(15L)).thenReturn(Optional.of(pb));
+        when(participanteRepository.findById(99L)).thenReturn(Optional.of(participante));
+        when(participanteRepository.save(any(Participante.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        InscricaoPublicaDto payload = InscricaoPublicaDto.builder()
+                .participanteId(99L)
+                .cpf("12345678901")
+                .email("maria@example.com")
+                .telefone("83999999999")
+                .idEstado(15L)
+                .idPublicoAlvo(22L)
+                .build();
+
+        Participante salvo = realParticipanteService.findOrCreateParticipanteExterno(payload);
+        assertNotNull(salvo.getEstado());
+        assertEquals("PB", salvo.getEstado().getSigla());
+    }
+
+    @Test
+    void deveFalharQuandoUfNaoInformadaNoParticipanteExterno() {
+        InscricaoPublicaDto payload = InscricaoPublicaDto.builder()
+                .nome("Maria Externa")
+                .cpf("12345678901")
+                .idPublicoAlvo(22L)
+                .build();
+
+        BusinessRuleException ex = assertThrows(BusinessRuleException.class,
+                () -> realParticipanteService.findOrCreateParticipanteExterno(payload));
+        assertTrue(ex.getMessage().contains("UF"));
+        verify(participanteRepository, never()).save(any());
     }
 }

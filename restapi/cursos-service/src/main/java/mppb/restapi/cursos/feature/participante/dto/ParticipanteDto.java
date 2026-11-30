@@ -1,6 +1,7 @@
 package mppb.restapi.cursos.feature.participante.dto;
 
 import lombok.Data;
+import mppb.restapi.cursos.feature.lookup.dto.EstadoDto;
 import mppb.restapi.cursos.feature.participante.enums.TipoParticipanteEnum;
 
 /**
@@ -19,5 +20,6 @@ public class ParticipanteDto {
     private String cargo;
     private String lotacao;
     private String designacao;
+    private EstadoDto estado;
 
 }

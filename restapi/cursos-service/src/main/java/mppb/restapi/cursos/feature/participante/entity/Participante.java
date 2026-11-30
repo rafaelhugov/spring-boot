@@ -6,6 +6,7 @@ import jakarta.validation.constraints.Size;
 import lombok.*;
 import mppb.restapi.common.core.entity.AbstractEntity;
 import mppb.restapi.common.core.util.Esquemas;
+import mppb.restapi.cursos.feature.lookup.entities.Estado;
 import mppb.restapi.cursos.feature.participante.converter.enums.TipoParticipanteEnumConverter;
 import mppb.restapi.cursos.feature.participante.enums.TipoParticipanteEnum;
 
@@ -51,5 +52,9 @@ public class Participante extends AbstractEntity<Long> {
     @Convert(converter = TipoParticipanteEnumConverter.class)
     @Column(name = "tipo", nullable = false, length = 1)
     private TipoParticipanteEnum tipo;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "id_estado")
+    private Estado estado;
 
 }

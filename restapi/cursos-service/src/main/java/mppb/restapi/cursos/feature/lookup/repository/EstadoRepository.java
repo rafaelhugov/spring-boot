@@ -11,3 +11,4 @@ public interface EstadoRepository extends BaseRepository<Estado, Long> {
 
     List<Estado> findAllByOrderBySiglaAsc();
 }
+
