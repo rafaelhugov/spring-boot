@@ -146,7 +146,7 @@ class InscricaoServicePublicoInternoEstagiarioTest {
         when(inscricaoConverter.toDto(any(Inscricao.class))).thenReturn(new InscricaoDto());
         when(participanteService.toEnrichedDto(participante)).thenReturn(new ParticipanteDto());
 
-        assertDoesNotThrow(() -> inscricaoService.inscrever(1L, dto, false));
+        assertDoesNotThrow(() -> inscricaoService.inscrever(1L, dto));
     }
 
     @Test
@@ -174,7 +174,7 @@ class InscricaoServicePublicoInternoEstagiarioTest {
         when(inscricaoConverter.toDto(any(Inscricao.class))).thenReturn(new InscricaoDto());
         when(participanteService.toEnrichedDto(participante)).thenReturn(new ParticipanteDto());
 
-        assertDoesNotThrow(() -> inscricaoService.inscrever(1L, dto, false));
+        assertDoesNotThrow(() -> inscricaoService.inscrever(1L, dto));
     }
 
     private ServidorProjection estagiarioProjection() {
