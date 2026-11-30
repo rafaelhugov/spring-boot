@@ -59,6 +59,10 @@ class DownloadHeadersSecurityTest {
     private ModelMapper modelMapper;
     @Mock
     private AulaConverter aulaConverter;
+    @Mock
+    private mppb.restapi.cursos.feature.lookup.service.LookupService lookupService;
+    @Mock
+    private mppb.restapi.common.core.converter.DtoConverter<mppb.restapi.cursos.feature.lookup.dto.PublicoAlvoDto, mppb.restapi.cursos.feature.lookup.entities.PublicoAlvo> publicoAlvoConverter;
 
     private MockMvc arquivoMvc;
     private MockMvc documentosMvc;
@@ -77,7 +81,9 @@ class DownloadHeadersSecurityTest {
                 frequenciaService,
                 arquivoService,
                 modelMapper,
-                aulaConverter)).build();
+                aulaConverter,
+                lookupService,
+                publicoAlvoConverter)).build();
     }
 
     @Test

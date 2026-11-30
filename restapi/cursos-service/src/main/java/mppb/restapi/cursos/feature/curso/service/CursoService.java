@@ -145,6 +145,7 @@ public class CursoService extends AbstractService<Curso, Long> {
             query.distinct(true);
 
             predicates.add(builder.or(
+                    builder.equal(builder.lower(publicosAlvoJoin.get("internoExterno")), "e"),
                     builder.like(builder.lower(publicosAlvoJoin.get("nome")), "%externo%"),
                     builder.like(builder.lower(publicosAlvoJoin.get("nome")), "%geral%"),
                     builder.like(builder.lower(publicosAlvoJoin.get("nome")), "%todos%"),
@@ -431,14 +432,21 @@ public class CursoService extends AbstractService<Curso, Long> {
     private boolean publicoAlvoPermite(PublicoAlvo publicoAlvo, String tipoDesejado) {
         String nome = normalizarTexto(publicoAlvo.getNome());
         String tipo = normalizarTexto(publicoAlvo.getInternoExterno());
+
+        if ("i".equals(tipo)) {
+            return "interno".equals(tipoDesejado);
+        }
+        if ("e".equals(tipo)) {
+            return "externo".equals(tipoDesejado);
+        }
+
         String referencia = nome + " " + tipo;
 
         boolean temInterno = referencia.contains("interno")
                 || referencia.contains("membro")
                 || referencia.contains("servidor")
-                || referencia.contains("assessor")
-                || "i".equals(tipo);
-        boolean temExterno = referencia.contains("externo") || "e".equals(tipo);
+                || referencia.contains("assessor");
+        boolean temExterno = referencia.contains("externo");
 
         if (temInterno || temExterno) {
             return "interno".equals(tipoDesejado) ? temInterno : temExterno;

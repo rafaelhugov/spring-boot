@@ -66,6 +66,8 @@ class InscricaoServicePublicoInternoEstagiarioTest {
     private EmailService emailService;
     @Mock
     private FrequenciaService frequenciaService;
+    @Mock
+    private mppb.restapi.cursos.feature.lookup.repository.PublicoAlvoRepository publicoAlvoRepository;
 
     private InscricaoService inscricaoService;
     private Curso curso;
@@ -84,7 +86,8 @@ class InscricaoServicePublicoInternoEstagiarioTest {
                 servidorService,
                 participanteRepository,
                 emailService,
-                frequenciaService);
+                frequenciaService,
+                publicoAlvoRepository);
 
         hash = UUID.randomUUID();
         PublicoAlvo estagiarios = new PublicoAlvo();

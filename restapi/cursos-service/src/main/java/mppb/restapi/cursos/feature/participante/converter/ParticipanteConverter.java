@@ -1,5 +1,6 @@
 package mppb.restapi.cursos.feature.participante.converter;
 
+import mppb.restapi.cursos.feature.lookup.dto.EstadoDto;
 import mppb.restapi.cursos.feature.participante.dto.ParticipanteDto;
 import mppb.restapi.cursos.feature.participante.entity.Participante;
 import org.modelmapper.ModelMapper;
@@ -19,6 +20,14 @@ public class ParticipanteConverter {
 
     public ParticipanteDto toDto(Participante entity) {
         ParticipanteDto dto = modelMapper.map(entity, ParticipanteDto.class);
+
+        if (entity != null && entity.getEstado() != null) {
+            dto.setEstado(EstadoDto.builder()
+                    .id(entity.getEstado().getId())
+                    .nome(entity.getEstado().getNome())
+                    .sigla(entity.getEstado().getSigla())
+                    .build());
+        }
 
         // RN012 - Lógica para enriquecer dados de participantes internos (placeholder)
         // No futuro, se o participante for INTERNO, aqui seria o local para

@@ -36,4 +36,8 @@ public class InscricaoPublicaDto {
     private String necessidadeEspecial;
 
     private Boolean declaracaoCriteriosPublicoAlvo;
+
+    private Long idEstado;
+
+    private Long idPublicoAlvo;
 }

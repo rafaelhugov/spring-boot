@@ -8,6 +8,8 @@ import mppb.restapi.cursos.feature.common.projection.ServidorProjection;
 import mppb.restapi.cursos.feature.common.service.ServidorService;
 import mppb.restapi.cursos.feature.curso.entity.Curso;
 import mppb.restapi.cursos.feature.curso.repository.CursoRepository;
+import mppb.restapi.cursos.feature.lookup.entities.Estado;
+import mppb.restapi.cursos.feature.lookup.repository.EstadoRepository;
 import mppb.restapi.cursos.feature.participante.converter.ParticipanteConverter;
 import mppb.restapi.cursos.feature.participante.dto.CriarInscricaoDto;
 import mppb.restapi.cursos.feature.participante.dto.DesignacaoAtivaParticipanteDto;
@@ -36,17 +38,20 @@ public class ParticipanteService extends AbstractService<Participante, Long> {
     private final ServidorService servidorService;
     private final ParticipanteConverter participanteConverter;
     private final CursoRepository cursoRepository;
+    private final EstadoRepository estadoRepository;
 
     public ParticipanteService(EntityManager entityManager,
                                ParticipanteRepository participanteRepository,
                                ServidorService servidorService,
                                ParticipanteConverter participanteConverter,
-                               CursoRepository cursoRepository) {
+                               CursoRepository cursoRepository,
+                               EstadoRepository estadoRepository) {
         super(entityManager, participanteRepository);
         this.participanteRepository = participanteRepository;
         this.servidorService = servidorService;
         this.participanteConverter = participanteConverter;
         this.cursoRepository = cursoRepository;
+        this.estadoRepository = estadoRepository;
     }
 
 
@@ -179,6 +184,7 @@ public class ParticipanteService extends AbstractService<Participante, Long> {
      * @return A entidade Participante (existente ou recém-criada).
      */
     public Participante findOrCreateParticipanteExterno(InscricaoPublicaDto dto) {
+        Estado estado = resolverEstadoObrigatorio(dto);
         String cpfLimpo = dto.getCpf() != null ? dto.getCpf().replaceAll("\\D", "") : null;
         if (!StringUtils.hasText(cpfLimpo)) {
             cpfLimpo = null;
@@ -193,7 +199,7 @@ public class ParticipanteService extends AbstractService<Participante, Long> {
                 throw new BusinessRuleException("O CPF informado não corresponde ao participante encontrado.");
             }
 
-            return reutilizarParticipanteExternoExistente(participante, dto, cpfLimpo);
+            return reutilizarParticipanteExternoExistente(participante, dto, cpfLimpo, estado);
         }
 
         // 2. Validar e converter o DTO
@@ -204,7 +210,7 @@ public class ParticipanteService extends AbstractService<Participante, Long> {
         if (cpfLimpo != null) {
             Optional<Participante> participanteExistente = participanteRepository.findByCpf(cpfLimpo);
             if (participanteExistente.isPresent()) {
-                return reutilizarParticipanteExternoExistente(participanteExistente.get(), dto, cpfLimpo);
+                return reutilizarParticipanteExternoExistente(participanteExistente.get(), dto, cpfLimpo, estado);
             }
         }
 
@@ -216,7 +222,7 @@ public class ParticipanteService extends AbstractService<Participante, Long> {
         payload.setTelefone(dto.getTelefone() != null ? dto.getTelefone().replaceAll("\\D", "") : null);
 
         // 3. Reutiliza a lógica de criação/validação de CPF duplicado
-        return createAndSaveExterno(payload); 
+        return createAndSaveExterno(payload, estado);
     }
 
     private Participante createAndSaveInterno(Integer idServidor) {
@@ -235,6 +241,10 @@ public class ParticipanteService extends AbstractService<Participante, Long> {
     }
 
     private Participante createAndSaveExterno(CriarInscricaoDto dto) {
+        return createAndSaveExterno(dto, null);
+    }
+
+    private Participante createAndSaveExterno(CriarInscricaoDto dto, Estado estado) {
         String cpfLimpo = dto.getCpf() != null ? dto.getCpf().replaceAll("\\D", "") : null;
         if (!StringUtils.hasText(cpfLimpo)) {
             cpfLimpo = null;
@@ -250,10 +260,13 @@ public class ParticipanteService extends AbstractService<Participante, Long> {
         p.setEmail(dto.getEmail());
         p.setTelefone(dto.getTelefone());
         p.setTipo(TipoParticipanteEnum.EXTERNO);
+        if (estado != null) {
+            p.setEstado(estado);
+        }
         return repository.save(p);
     }
 
-    private Participante reutilizarParticipanteExternoExistente(Participante participante, InscricaoPublicaDto dto, String cpfLimpo) {
+    private Participante reutilizarParticipanteExternoExistente(Participante participante, InscricaoPublicaDto dto, String cpfLimpo, Estado estado) {
         String cpfParaConsulta = StringUtils.hasText(cpfLimpo) ? cpfLimpo : participante.getCpf();
         boolean participanteInterno = participante.getIdServidor() != null || participante.getTipo() == TipoParticipanteEnum.INTERNO;
 
@@ -287,7 +300,17 @@ public class ParticipanteService extends AbstractService<Participante, Long> {
             participante.setTelefone(dto.getTelefone().replaceAll("\\D", ""));
         }
 
+        participante.setEstado(estado);
+
         return repository.save(participante);
+    }
+
+    private Estado resolverEstadoObrigatorio(InscricaoPublicaDto dto) {
+        if (dto.getIdEstado() == null) {
+            throw new BusinessRuleException("A UF é obrigatória para inscrição de participante externo.");
+        }
+        return estadoRepository.findById(dto.getIdEstado())
+                .orElseThrow(() -> new BusinessRuleException("UF informada não encontrada."));
     }
 
     private boolean possuiLoginInstitucionalAtivo(String cpf) {

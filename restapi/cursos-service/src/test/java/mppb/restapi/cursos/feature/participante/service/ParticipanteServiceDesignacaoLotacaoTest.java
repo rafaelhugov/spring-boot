@@ -45,9 +45,12 @@ class ParticipanteServiceDesignacaoLotacaoTest {
     @Mock
     private CursoRepository cursoRepository;
 
+    @Mock
+    private mppb.restapi.cursos.feature.lookup.repository.EstadoRepository estadoRepository;
+
     private ParticipanteService createService() {
         ParticipanteConverter converter = new ParticipanteConverter(new ModelMapper());
-        return new ParticipanteService(entityManager, participanteRepository, servidorService, converter, cursoRepository);
+        return new ParticipanteService(entityManager, participanteRepository, servidorService, converter, cursoRepository, estadoRepository);
     }
 
     @Test

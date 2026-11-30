@@ -1,6 +1,7 @@
 package mppb.restapi.cursos.feature.inscricao.dto;
 
 import lombok.Data;
+import mppb.restapi.cursos.feature.lookup.dto.PublicoAlvoDto;
 import mppb.restapi.cursos.feature.participante.dto.ParticipanteDto;
 
 import java.time.LocalDateTime;
@@ -22,6 +23,7 @@ public class InscricaoDto {
     private LocalDateTime dataCienciaCriteriosPublicoAlvo;
     private String criteriosPublicoAlvoDeclarados;
     private ParticipanteDto participante;
+    private PublicoAlvoDto publicoAlvo;
     private Boolean possuiFrequenciaManual;
 
 }

@@ -7,6 +7,7 @@ import mppb.restapi.common.core.util.Esquemas;
 import mppb.restapi.cursos.feature.curso.entity.Curso;
 import mppb.restapi.cursos.feature.inscricao.converter.enums.SituacaoInscricaoEnumConverter;
 import mppb.restapi.cursos.feature.inscricao.enums.SituacaoInscricaoEnum;
+import mppb.restapi.cursos.feature.lookup.entities.PublicoAlvo;
 import mppb.restapi.cursos.feature.participante.entity.Participante;
 import org.hibernate.annotations.CreationTimestamp;
 
@@ -56,6 +57,10 @@ public class Inscricao extends AbstractEntity<Long> {
 
     @Column(name = "criteriospublicoalvodeclarados", columnDefinition = "text")
     private String criteriosPublicoAlvoDeclarados;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "id_publicoalvo")
+    private PublicoAlvo publicoAlvo;
 
     @PrePersist
     private void onPrePersist() {
