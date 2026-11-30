@@ -46,6 +46,11 @@ public class ServidorService extends AbstractService<Servidor, Long> {
     }
 
     @Transactional(readOnly = true)
+    public boolean possuiLoginInstitucionalAtivoPorCpf(String cpf) {
+        return servidorRepository.possuiLoginInstitucionalAtivoPorCpf(cpf);
+    }
+
+    @Transactional(readOnly = true)
     public Optional<Integer> findIdServidorByLogin(String login) {
         return servidorRepository.findIdServidorByLogin(login);
     }
