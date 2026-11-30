@@ -270,8 +270,9 @@ public class ParticipanteService extends AbstractService<Participante, Long> {
         String cpfParaConsulta = StringUtils.hasText(cpfLimpo) ? cpfLimpo : participante.getCpf();
         boolean participanteInterno = participante.getIdServidor() != null || participante.getTipo() == TipoParticipanteEnum.INTERNO;
 
-        if (participanteInterno && possuiVinculoAtivoNoRh(cpfParaConsulta)) {
-            throw new BusinessRuleException("Este CPF pertence a um membro ou servidor. Por favor, utilize a aba 'Membros e Servidores'.");
+        if (participanteInterno && possuiLoginInstitucionalAtivo(cpfParaConsulta)) {
+            throw new BusinessRuleException(
+                    "Este CPF pertence a um membro, servidor ou estagiário com acesso institucional. Por favor, utilize a aba 'Público Interno'.");
         }
 
         if (participanteInterno) {
@@ -312,8 +313,8 @@ public class ParticipanteService extends AbstractService<Participante, Long> {
                 .orElseThrow(() -> new BusinessRuleException("UF informada não encontrada."));
     }
 
-    private boolean possuiVinculoAtivoNoRh(String cpf) {
-        return StringUtils.hasText(cpf) && servidorService.buscarPorCpf(cpf).isPresent();
+    private boolean possuiLoginInstitucionalAtivo(String cpf) {
+        return StringUtils.hasText(cpf) && servidorService.possuiLoginInstitucionalAtivoPorCpf(cpf);
     }
 
     /**

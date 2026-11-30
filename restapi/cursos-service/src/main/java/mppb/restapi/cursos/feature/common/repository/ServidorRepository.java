@@ -140,6 +140,20 @@ public interface ServidorRepository extends BaseRepository<Servidor, Long> {
                         "LIMIT 1", nativeQuery = true)
         Optional<ServidorProjection> buscarServidorPorCpf(@Param("cpf") String cpf);
 
+        @Query(value = "SELECT EXISTS (" +
+                        "    SELECT 1 " +
+                        "    FROM public.servidor s " +
+                        "    JOIN public.pessoa p ON p.id = s.id_pessoa " +
+                        "    JOIN public.pessoafisica pf ON pf.id_pessoa = p.id " +
+                        "    JOIN autorizacao.usuarioservidor_vw v ON v.id_servidor = s.id " +
+                        "    WHERE pf.cpf = :cpf " +
+                        "      AND s.excluido = false " +
+                        "      AND s.ativo = 'A' " +
+                        "      AND v.login IS NOT NULL " +
+                        "      AND TRIM(v.login) <> ''" +
+                        ")", nativeQuery = true)
+        boolean possuiLoginInstitucionalAtivoPorCpf(@Param("cpf") String cpf);
+
         /**
          * Busca o ID de servidor (do RH) com base no login (do sistema de
          * autenticação).
