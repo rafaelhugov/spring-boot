@@ -257,9 +257,12 @@ public class InscricaoService extends AbstractService<Inscricao, Long> {
         return toDto(inscricaoSalva);
     }
 
+    private static final String MSG_CPF_PUBLICO_INTERNO =
+            "Este CPF pertence a um membro, servidor ou estagiário com acesso institucional. Por favor, utilize a aba 'Público Interno'.";
+
     /**
      * Verifica se um CPF pode se inscrever no fluxo público, validando
-     * se é interno, se já está inscrito, ou se é um externo existente.
+     * se é interno com login institucional, se já está inscrito, ou se é um externo existente.
      */
     @Transactional(readOnly = true)
     public ParticipanteVerificacaoDto verificarParticipanteParaInscricao(UUID hash, String cpf) {
@@ -270,21 +273,20 @@ public class InscricaoService extends AbstractService<Inscricao, Long> {
         // A busca por CPF evita que a verificação diga "não encontrado" e o cadastro falhe logo depois por CPF duplicado.
         Optional<Participante> participanteOpt = participanteRepository.findByCpf(cpf);
         if (participanteOpt.isEmpty()) {
-            Optional<ServidorProjection> servidor = servidorService.buscarPorCpf(cpf);
-            if (servidor.isPresent()) {
-                throw new BusinessRuleException("Este CPF pertence a um membro ou servidor. Por favor, utilize a aba 'Membros e Servidores'.");
+            if (servidorService.possuiLoginInstitucionalAtivoPorCpf(cpf)) {
+                throw new BusinessRuleException(MSG_CPF_PUBLICO_INTERNO);
             }
 
             throw new NotFoundException("Participante não encontrado. Prossiga com o cadastro.");
         }
 
-        // 2. Se já existe como participante interno e ainda possui vínculo ativo no RH,
-        // deve seguir o fluxo de membros/servidores. Sem vínculo ativo, trata como ex-interno
+        // 2. Se já existe como participante interno e ainda possui vínculo ativo no RH com login institucional,
+        // deve seguir o fluxo de Público Interno. Sem login institucional ativo, trata como externo
         // e permite a reutilização pelo fluxo externo.
         Participante participante = participanteOpt.get();
         boolean participanteInterno = participante.getIdServidor() != null || participante.getTipo() == TipoParticipanteEnum.INTERNO;
-        if (participanteInterno && servidorService.buscarPorCpf(cpf).isPresent()) {
-            throw new BusinessRuleException("Este CPF pertence a um membro ou servidor. Por favor, utilize a aba 'Membros e Servidores'.");
+        if (participanteInterno && servidorService.possuiLoginInstitucionalAtivoPorCpf(cpf)) {
+            throw new BusinessRuleException(MSG_CPF_PUBLICO_INTERNO);
         }
 
         // 3. É um externo existente. Verificar se ele já está inscrito NESTE curso.
@@ -549,9 +551,15 @@ public class InscricaoService extends AbstractService<Inscricao, Long> {
         String tipoCargo = normalizar(servidor.getTipoCargoNome());
         String cargo = normalizar(servidor.getCargoNome());
 
-        return (publicosInternos.contains("MEMBROS") && tipoCargo.contains("MEMBRO"))
-                || (publicosInternos.contains("SERVIDORES") && tipoCargo.contains("SERVIDOR"))
-                || (publicosInternos.contains("ASSESSORES") && cargo.contains("ASSESSOR"));
+        return (contemPublico(publicosInternos, "MEMBRO") && tipoCargo.contains("MEMBRO"))
+                || (contemPublico(publicosInternos, "SERVIDOR") && tipoCargo.contains("SERVIDOR"))
+                || (contemPublico(publicosInternos, "ASSESSOR") && cargo.contains("ASSESSOR"))
+                || (contemPublico(publicosInternos, "ESTAGIAR")
+                        && (cargo.contains("ESTAGIAR") || tipoCargo.contains("ESTAGIAR")));
+    }
+
+    private boolean contemPublico(Set<String> publicosInternos, String termo) {
+        return publicosInternos.stream().anyMatch(publico -> publico.contains(termo));
     }
 
     private String normalizar(String valor) {
