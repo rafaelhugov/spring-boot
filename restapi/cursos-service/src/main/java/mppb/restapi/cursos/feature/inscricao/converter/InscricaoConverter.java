@@ -3,6 +3,8 @@ package mppb.restapi.cursos.feature.inscricao.converter;
 import mppb.restapi.common.core.converter.DtoConverter;
 import mppb.restapi.cursos.feature.inscricao.dto.InscricaoDto;
 import mppb.restapi.cursos.feature.inscricao.entity.Inscricao;
+import mppb.restapi.cursos.feature.lookup.dto.EstadoDto;
+import mppb.restapi.cursos.feature.lookup.dto.PublicoAlvoDto;
 import mppb.restapi.cursos.feature.participante.converter.ParticipanteConverter;
 import org.modelmapper.ModelMapper;
 import org.springframework.stereotype.Component;
@@ -46,6 +48,22 @@ public class InscricaoConverter implements DtoConverter<InscricaoDto, Inscricao>
         // Usa o converter dedicado para o objeto aninhado, garantindo a separação de responsabilidades.
         if (entity.getParticipante() != null) {
             dto.setParticipante(participanteConverter.toDto(entity.getParticipante()));
+        }
+
+        if (entity.getEstado() != null) {
+            dto.setEstado(EstadoDto.builder()
+                    .id(entity.getEstado().getId())
+                    .nome(entity.getEstado().getNome())
+                    .sigla(entity.getEstado().getSigla())
+                    .build());
+        }
+
+        if (entity.getPublicoAlvo() != null) {
+            dto.setPublicoAlvo(PublicoAlvoDto.builder()
+                    .id(entity.getPublicoAlvo().getId())
+                    .nome(entity.getPublicoAlvo().getNome())
+                    .internoExterno(entity.getPublicoAlvo().getInternoExterno())
+                    .build());
         }
 
         if (entity.getId() != null) {

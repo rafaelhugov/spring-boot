@@ -4,6 +4,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import mppb.restapi.common.core.converter.DtoConverter;
 import mppb.restapi.cursos.feature.curso.dto.CursoPublicoDto;
 import mppb.restapi.cursos.feature.curso.service.CursoService;
 import mppb.restapi.cursos.feature.frequencia.converter.AulaConverter;
@@ -15,6 +16,10 @@ import mppb.restapi.cursos.feature.common.service.ArquivoSecurityUtils;
 import mppb.restapi.cursos.feature.common.service.ArquivoService;
 import mppb.restapi.cursos.feature.inscricao.dto.InscricaoDto;
 import mppb.restapi.cursos.feature.inscricao.service.InscricaoService;
+import mppb.restapi.cursos.feature.lookup.dto.EstadoDto;
+import mppb.restapi.cursos.feature.lookup.dto.PublicoAlvoDto;
+import mppb.restapi.cursos.feature.lookup.entities.PublicoAlvo;
+import mppb.restapi.cursos.feature.lookup.service.LookupService;
 import mppb.restapi.cursos.feature.participante.dto.InscricaoPublicaDto;
 import mppb.restapi.cursos.feature.participante.dto.ParticipanteVerificacaoDto;
 import mppb.restapi.common.infrastructure.util.Constants;
@@ -27,6 +32,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.UUID;
 
 @Validated
@@ -43,6 +49,8 @@ public class PublicController {
     private final ArquivoService arquivoService;
     private final ModelMapper modelMapper;
     private final AulaConverter aulaConverter;
+    private final LookupService lookupService;
+    private final DtoConverter<PublicoAlvoDto, PublicoAlvo> publicoAlvoConverter;
 
     @Operation(summary = "Lista cursos públicos", description = "Retorna cursos publicados disponíveis para o público externo.")
     @GetMapping(value = "/cursos", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -127,6 +135,27 @@ public class PublicController {
                                                                              @Valid @RequestBody RegistroFrequenciaDto dto) {
         FrequenciaRegistroResponseDto responseDto = frequenciaService.registrarPresenca(aulaId, dto.getCpf());
         return ResponseEntity.ok(responseDto);
+    }
+
+    @Operation(summary = "Lista UFs", description = "Retorna a lista de unidades federativas ordenadas por sigla.")
+    @GetMapping(value = "/estados", produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<List<EstadoDto>> listarEstados() {
+        List<EstadoDto> estados = lookupService.findAllEstados().stream()
+                .map(estado -> EstadoDto.builder()
+                        .id(estado.getId())
+                        .nome(estado.getNome())
+                        .sigla(estado.getSigla())
+                        .build())
+                .toList();
+        return ResponseEntity.ok(estados);
+    }
+
+    @Operation(summary = "Lista públicos-alvo", description = "Retorna os públicos-alvo cadastrados para seleção na inscrição pública.")
+    @GetMapping(value = "/publicos-alvo", produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<List<PublicoAlvoDto>> listarPublicosAlvo() {
+        return ResponseEntity.ok(lookupService.findAllPublicoAlvo().stream()
+                .map(publicoAlvoConverter::toDto)
+                .toList());
     }
 
 }

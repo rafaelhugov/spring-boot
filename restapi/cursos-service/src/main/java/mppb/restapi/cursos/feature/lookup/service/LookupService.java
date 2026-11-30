@@ -6,12 +6,14 @@ import mppb.restapi.cursos.feature.cadastro.repository.EntidadeTutoraRepository;
 import mppb.restapi.cursos.feature.inscricao.enums.SituacaoInscricaoEnum;
 import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
+import mppb.restapi.cursos.feature.lookup.entities.Estado;
 import mppb.restapi.cursos.feature.lookup.entities.LocalEvento;
 import mppb.restapi.cursos.feature.lookup.entities.Modalidade;
 import mppb.restapi.cursos.feature.lookup.entities.PapelMinistrante;
 import mppb.restapi.cursos.feature.lookup.entities.PublicoAlvo;
 import mppb.restapi.cursos.feature.lookup.entities.TipoEvento;
 import mppb.restapi.cursos.feature.lookup.entities.Municipio;
+import mppb.restapi.cursos.feature.lookup.repository.EstadoRepository;
 import mppb.restapi.cursos.feature.lookup.repository.MunicipioRepository;
 import mppb.restapi.cursos.feature.lookup.repository.LocalEventoRepository;
 import mppb.restapi.cursos.feature.lookup.repository.ModalidadeRepository;
@@ -36,6 +38,7 @@ public class LookupService {
     private final EntidadeTutoraRepository entidadeTutoraRepository;
     private final LocalEventoRepository localEventoRepository;
     private final MunicipioRepository municipioRepository;
+    private final EstadoRepository estadoRepository;
 
     @Transactional(readOnly = true)
     public List<Modalidade> findAllModalidades() {
@@ -74,5 +77,10 @@ public class LookupService {
     @Transactional(readOnly = true)
     public List<Municipio> findAllMunicipiosPB() {
         return municipioRepository.findByEstadoSiglaOrderByNomeAsc("PB");
+    }
+
+    @Transactional(readOnly = true)
+    public List<Estado> findAllEstados() {
+        return estadoRepository.findAllByOrderBySiglaAsc();
     }
 }

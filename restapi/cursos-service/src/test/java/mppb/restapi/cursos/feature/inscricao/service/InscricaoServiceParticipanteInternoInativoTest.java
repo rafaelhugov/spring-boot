@@ -19,6 +19,8 @@ import mppb.restapi.cursos.feature.inscricao.entity.Inscricao;
 import mppb.restapi.cursos.feature.inscricao.repository.InscricaoConfirmacaoTokenRepository;
 import mppb.restapi.cursos.feature.inscricao.repository.InscricaoRepository;
 import mppb.restapi.cursos.feature.lookup.entities.PublicoAlvo;
+import mppb.restapi.cursos.feature.lookup.repository.EstadoRepository;
+import mppb.restapi.cursos.feature.lookup.repository.PublicoAlvoRepository;
 import mppb.restapi.cursos.feature.participante.dto.CriarInscricaoDto;
 import mppb.restapi.cursos.feature.participante.dto.InscricaoPublicaDto;
 import mppb.restapi.cursos.feature.participante.dto.ParticipanteDto;
@@ -74,6 +76,10 @@ class InscricaoServiceParticipanteInternoInativoTest {
     private EmailService emailService;
     @Mock
     private FrequenciaService frequenciaService;
+    @Mock
+    private EstadoRepository estadoRepository;
+    @Mock
+    private PublicoAlvoRepository publicoAlvoRepository;
 
     private InscricaoService inscricaoService;
     private Curso cursoAntigo;
@@ -93,7 +99,9 @@ class InscricaoServiceParticipanteInternoInativoTest {
                 servidorService,
                 participanteRepository,
                 emailService,
-                frequenciaService);
+                frequenciaService,
+                estadoRepository,
+                publicoAlvoRepository);
 
         PublicoAlvo servidores = new PublicoAlvo();
         servidores.setNome("Servidores");
@@ -261,6 +269,15 @@ class InscricaoServiceParticipanteInternoInativoTest {
         participanteExterno.setTipo(TipoParticipanteEnum.EXTERNO);
         InscricaoPublicaDto inscricaoPublica = new InscricaoPublicaDto();
         inscricaoPublica.setDeclaracaoCriteriosPublicoAlvo(false);
+        inscricaoPublica.setIdEstado(15L);
+        inscricaoPublica.setIdPublicoAlvo(2L);
+
+        mppb.restapi.cursos.feature.lookup.entities.Estado estado =
+                new mppb.restapi.cursos.feature.lookup.entities.Estado();
+        estado.setId(15L);
+        estado.setSigla("PB");
+        when(estadoRepository.findById(15L)).thenReturn(Optional.of(estado));
+        when(publicoAlvoRepository.findById(2L)).thenReturn(Optional.of(externos));
 
         when(cursoRepository.findByHashInscricao(hash)).thenReturn(Optional.of(cursoAntigo));
         when(cursoService.isPeriodoInscricaoValido(cursoAntigo)).thenReturn(true);
