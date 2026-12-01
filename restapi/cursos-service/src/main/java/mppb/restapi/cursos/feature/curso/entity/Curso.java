@@ -18,6 +18,7 @@ import mppb.restapi.cursos.feature.curso.converter.enums.StatusCursoEnumConverte
 import java.time.LocalDateTime;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 @Getter
 @Setter
@@ -89,6 +90,13 @@ public class Curso extends AbstractEntity<Long> {
             inverseJoinColumns = @JoinColumn(name = "id_publicoalvo")
     )
     private Set<PublicoAlvo> publicosAlvo ;
+
+    public Stream<PublicoAlvo> publicosAlvoExternos() {
+        if (publicosAlvo == null) {
+            return Stream.empty();
+        }
+        return publicosAlvo.stream().filter(publico -> "E".equalsIgnoreCase(publico.getInternoExterno()));
+    }
 
     @Column(name = "criteriosespecificospublicoalvo", columnDefinition = "text")
     private String criteriosEspecificosPublicoAlvo;

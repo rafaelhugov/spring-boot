@@ -1,0 +1,73 @@
+openapi: 3.0.3
+info:
+  title: Cursos — opções da inscrição externa
+  version: '44716'
+  description: Contrato dos campos relevantes para a seleção de público-alvo externo.
+paths:
+  /public/cursos/{hash}:
+    get:
+      parameters:
+        - $ref: '#/components/parameters/Hash'
+      responses:
+        '200':
+          description: Detalhe público do curso.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [publicosAlvoExternos, aceitaInscricaoExterna]
+                properties:
+                  publicosAlvo:
+                    type: array
+                    items:
+                      type: string
+                  aceitaInscricaoInterna:
+                    type: boolean
+                  aceitaInscricaoExterna:
+                    type: boolean
+                    description: Indica se há públicos externos vinculados.
+                  publicosAlvoExternos:
+                    type: array
+                    description: Públicos do tipo E vinculados ao curso, ordenados por nome.
+                    items:
+                      type: object
+                      required: [id, nome, internoExterno]
+                      properties:
+                        id:
+                          type: integer
+                          format: int64
+                        nome:
+                          type: string
+                        internoExterno:
+                          type: string
+                          description: Tipo E, com a grafia do cadastro.
+  /public/inscricoes/{hash}/externo:
+    post:
+      parameters:
+        - $ref: '#/components/parameters/Hash'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [idPublicoAlvo]
+              properties:
+                idPublicoAlvo:
+                  type: integer
+                  format: int64
+                  description: Identificador de uma das opções externas do curso.
+      responses:
+        '201':
+          description: Inscrição efetuada.
+        '422':
+          description: O curso não permite inscrições externas ou o público-alvo informado está fora da lista de opções.
+components:
+  parameters:
+    Hash:
+      name: hash
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid

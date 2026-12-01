@@ -66,8 +66,6 @@ class InscricaoServicePublicoInternoEstagiarioTest {
     private EmailService emailService;
     @Mock
     private FrequenciaService frequenciaService;
-    @Mock
-    private mppb.restapi.cursos.feature.lookup.repository.PublicoAlvoRepository publicoAlvoRepository;
 
     private InscricaoService inscricaoService;
     private Curso curso;
@@ -86,8 +84,7 @@ class InscricaoServicePublicoInternoEstagiarioTest {
                 servidorService,
                 participanteRepository,
                 emailService,
-                frequenciaService,
-                publicoAlvoRepository);
+                frequenciaService);
 
         hash = UUID.randomUUID();
         PublicoAlvo estagiarios = new PublicoAlvo();
@@ -108,6 +105,7 @@ class InscricaoServicePublicoInternoEstagiarioTest {
     @Test
     void verificarParticipanteParaInscricaoBloqueiaCpfComLoginInstitucionalAtivo() {
         when(cursoRepository.findByHashInscricao(hash)).thenReturn(Optional.of(curso));
+        when(cursoService.isPeriodoInscricaoValido(curso)).thenReturn(true);
         when(participanteRepository.findByCpf("11621927474")).thenReturn(Optional.empty());
         when(servidorService.possuiLoginInstitucionalAtivoPorCpf("11621927474")).thenReturn(true);
 
@@ -122,6 +120,7 @@ class InscricaoServicePublicoInternoEstagiarioTest {
     @Test
     void verificarParticipanteParaInscricaoPermiteCadastroExternoQuandoSemLoginInstitucional() {
         when(cursoRepository.findByHashInscricao(hash)).thenReturn(Optional.of(curso));
+        when(cursoService.isPeriodoInscricaoValido(curso)).thenReturn(true);
         when(participanteRepository.findByCpf("11621927474")).thenReturn(Optional.empty());
         when(servidorService.possuiLoginInstitucionalAtivoPorCpf("11621927474")).thenReturn(false);
 

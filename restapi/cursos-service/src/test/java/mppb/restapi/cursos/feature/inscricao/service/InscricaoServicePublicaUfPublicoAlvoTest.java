@@ -18,7 +18,6 @@ import mppb.restapi.cursos.feature.lookup.dto.PublicoAlvoDto;
 import mppb.restapi.cursos.feature.lookup.entities.Estado;
 import mppb.restapi.cursos.feature.lookup.entities.PublicoAlvo;
 import mppb.restapi.cursos.feature.lookup.repository.EstadoRepository;
-import mppb.restapi.cursos.feature.lookup.repository.PublicoAlvoRepository;
 import mppb.restapi.cursos.feature.participante.converter.ParticipanteConverter;
 import mppb.restapi.cursos.feature.participante.dto.InscricaoPublicaDto;
 import mppb.restapi.cursos.feature.participante.dto.ParticipanteDto;
@@ -69,8 +68,6 @@ class InscricaoServicePublicaUfPublicoAlvoTest {
     @Mock
     private EstadoRepository estadoRepository;
     @Mock
-    private PublicoAlvoRepository publicoAlvoRepository;
-    @Mock
     private ParticipanteConverter participanteConverter;
 
     private InscricaoService inscricaoService;
@@ -92,8 +89,7 @@ class InscricaoServicePublicaUfPublicoAlvoTest {
                 servidorService,
                 participanteRepository,
                 emailService,
-                frequenciaService,
-                publicoAlvoRepository);
+                frequenciaService);
 
         realParticipanteService = new ParticipanteService(
                 entityManager,
@@ -105,10 +101,10 @@ class InscricaoServicePublicaUfPublicoAlvoTest {
 
         hash = UUID.randomUUID();
         PublicoAlvo externoCurso = PublicoAlvo.builder()
-                .nome("Público Externo")
+                .nome("Estudantes")
                 .internoExterno("E")
                 .build();
-        externoCurso.setId(10L);
+        externoCurso.setId(22L);
 
         curso = new Curso();
         curso.setId(1L);
@@ -131,10 +127,6 @@ class InscricaoServicePublicaUfPublicoAlvoTest {
         when(participanteService.findOrCreateParticipanteExterno(any())).thenReturn(participante);
         when(inscricaoRepository.existsByCursoAndParticipante(curso, participante)).thenReturn(false);
 
-        PublicoAlvo estudantes = PublicoAlvo.builder().nome("Estudantes").internoExterno("E").build();
-        estudantes.setId(22L);
-
-        when(publicoAlvoRepository.findById(22L)).thenReturn(Optional.of(estudantes));
         when(inscricaoRepository.save(any(Inscricao.class))).thenAnswer(inv -> inv.getArgument(0));
 
         InscricaoDto dtoEsperado = new InscricaoDto();
@@ -164,8 +156,6 @@ class InscricaoServicePublicaUfPublicoAlvoTest {
     void deveFalharQuandoPublicoAlvoNaoInformado() {
         when(cursoRepository.findByHashInscricao(hash)).thenReturn(Optional.of(curso));
         when(cursoService.isPeriodoInscricaoValido(curso)).thenReturn(true);
-        when(participanteService.findOrCreateParticipanteExterno(any())).thenReturn(participante);
-        when(inscricaoRepository.existsByCursoAndParticipante(curso, participante)).thenReturn(false);
 
         InscricaoPublicaDto payload = InscricaoPublicaDto.builder()
                 .nome("Maria Externa")
@@ -176,6 +166,32 @@ class InscricaoServicePublicaUfPublicoAlvoTest {
         BusinessRuleException ex = assertThrows(BusinessRuleException.class,
                 () -> inscricaoService.realizarInscricaoPublica(hash, payload));
         assertTrue(ex.getMessage().toLowerCase().contains("público-alvo"));
+        verify(inscricaoRepository, never()).save(any());
+    }
+
+    @Test
+    void deveRejeitarPublicoGeralNaoVinculadoAoCurso() {
+        validarRejeicaoPublicoAlvo(10L);
+    }
+
+    @Test
+    void deveRejeitarPublicoInternoMesmoQuandoVinculadoAoCurso() {
+        PublicoAlvo interno = PublicoAlvo.builder().nome("Servidores do MPPB").internoExterno("I").build();
+        interno.setId(30L);
+        curso.setPublicosAlvo(Set.of(curso.publicosAlvoExternos().findFirst().orElseThrow(), interno));
+
+        validarRejeicaoPublicoAlvo(30L);
+    }
+
+    private void validarRejeicaoPublicoAlvo(Long idPublicoAlvo) {
+        when(cursoRepository.findByHashInscricao(hash)).thenReturn(Optional.of(curso));
+        when(cursoService.isPeriodoInscricaoValido(curso)).thenReturn(true);
+        InscricaoPublicaDto payload = InscricaoPublicaDto.builder().idPublicoAlvo(idPublicoAlvo).build();
+
+        BusinessRuleException ex = assertThrows(BusinessRuleException.class,
+                () -> inscricaoService.realizarInscricaoPublica(hash, payload));
+        assertEquals("Selecione um público-alvo externo definido para este curso.", ex.getMessage());
+        verifyNoInteractions(participanteService);
         verify(inscricaoRepository, never()).save(any());
     }
 

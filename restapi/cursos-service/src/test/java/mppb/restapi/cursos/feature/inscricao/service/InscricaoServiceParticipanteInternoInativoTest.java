@@ -19,7 +19,6 @@ import mppb.restapi.cursos.feature.inscricao.entity.Inscricao;
 import mppb.restapi.cursos.feature.inscricao.repository.InscricaoConfirmacaoTokenRepository;
 import mppb.restapi.cursos.feature.inscricao.repository.InscricaoRepository;
 import mppb.restapi.cursos.feature.lookup.entities.PublicoAlvo;
-import mppb.restapi.cursos.feature.lookup.repository.PublicoAlvoRepository;
 import mppb.restapi.cursos.feature.participante.dto.CriarInscricaoDto;
 import mppb.restapi.cursos.feature.participante.dto.InscricaoPublicaDto;
 import mppb.restapi.cursos.feature.participante.dto.ParticipanteDto;
@@ -75,8 +74,6 @@ class InscricaoServiceParticipanteInternoInativoTest {
     private EmailService emailService;
     @Mock
     private FrequenciaService frequenciaService;
-    @Mock
-    private PublicoAlvoRepository publicoAlvoRepository;
 
     private InscricaoService inscricaoService;
     private Curso cursoAntigo;
@@ -96,8 +93,7 @@ class InscricaoServiceParticipanteInternoInativoTest {
                 servidorService,
                 participanteRepository,
                 emailService,
-                frequenciaService,
-                publicoAlvoRepository);
+                frequenciaService);
 
         PublicoAlvo servidores = new PublicoAlvo();
         servidores.setNome("Servidores");
@@ -254,6 +250,7 @@ class InscricaoServiceParticipanteInternoInativoTest {
     void fluxoExternoRejeitaInscricaoSemDeclaracaoDosCriterios() {
         UUID hash = UUID.randomUUID();
         PublicoAlvo externos = new PublicoAlvo();
+        externos.setId(2L);
         externos.setNome("Público externo");
         externos.setInternoExterno("E");
         cursoAntigo.setPublicosAlvo(Set.of(externos));
@@ -266,8 +263,6 @@ class InscricaoServiceParticipanteInternoInativoTest {
         InscricaoPublicaDto inscricaoPublica = new InscricaoPublicaDto();
         inscricaoPublica.setDeclaracaoCriteriosPublicoAlvo(false);
         inscricaoPublica.setIdPublicoAlvo(2L);
-
-        when(publicoAlvoRepository.findById(2L)).thenReturn(Optional.of(externos));
 
         when(cursoRepository.findByHashInscricao(hash)).thenReturn(Optional.of(cursoAntigo));
         when(cursoService.isPeriodoInscricaoValido(cursoAntigo)).thenReturn(true);
