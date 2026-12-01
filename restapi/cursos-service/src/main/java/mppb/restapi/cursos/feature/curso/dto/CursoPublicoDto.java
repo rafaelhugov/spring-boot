@@ -1,6 +1,7 @@
 package mppb.restapi.cursos.feature.curso.dto;
 
 import lombok.*;
+import mppb.restapi.cursos.feature.lookup.dto.PublicoAlvoDto;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -29,6 +30,7 @@ public class CursoPublicoDto {
     private String modalidade;
     private String municipio;
     private List<String> publicosAlvo;
+    private List<PublicoAlvoDto> publicosAlvoExternos;
     private String criteriosEspecificosPublicoAlvo;
 
     /**

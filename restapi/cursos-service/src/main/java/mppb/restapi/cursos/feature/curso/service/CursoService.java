@@ -15,6 +15,7 @@ import mppb.restapi.cursos.feature.curso.repository.CursoMinistranteRepository;
 import mppb.restapi.cursos.feature.curso.repository.CursoRepository;
 import mppb.restapi.cursos.feature.curso.specification.CursoSpecification;
 import mppb.restapi.cursos.feature.cadastro.entities.EntidadeTutora;
+import mppb.restapi.cursos.feature.lookup.dto.PublicoAlvoDto;
 import mppb.restapi.cursos.feature.lookup.entities.Modalidade;
 import mppb.restapi.cursos.feature.lookup.entities.PapelMinistrante;
 import mppb.restapi.cursos.feature.lookup.entities.PublicoAlvo;
@@ -35,6 +36,7 @@ import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -408,7 +410,12 @@ public class CursoService extends AbstractService<Curso, Long> {
                         .toList());
         dto.setCriteriosEspecificosPublicoAlvo(curso.getCriteriosEspecificosPublicoAlvo());
         dto.setAceitaInscricaoInterna(aceitaInscricaoInterna(curso));
-        dto.setAceitaInscricaoExterna(aceitaInscricaoExterna(curso));
+        List<PublicoAlvoDto> publicosExternos = curso.publicosAlvoExternos()
+                .sorted(Comparator.comparing(PublicoAlvo::getNome))
+                .map(publico -> new PublicoAlvoDto(publico.getId(), publico.getNome(), publico.getInternoExterno()))
+                .toList();
+        dto.setPublicosAlvoExternos(publicosExternos);
+        dto.setAceitaInscricaoExterna(!publicosExternos.isEmpty());
 
         return dto;
     }
@@ -419,14 +426,6 @@ public class CursoService extends AbstractService<Curso, Long> {
         }
 
         return curso.getPublicosAlvo().stream().anyMatch(publicoAlvo -> publicoAlvoPermite(publicoAlvo, "interno"));
-    }
-
-    private boolean aceitaInscricaoExterna(Curso curso) {
-        if (curso.getPublicosAlvo() == null) {
-            return false;
-        }
-
-        return curso.getPublicosAlvo().stream().anyMatch(publicoAlvo -> publicoAlvoPermite(publicoAlvo, "externo"));
     }
 
     private boolean publicoAlvoPermite(PublicoAlvo publicoAlvo, String tipoDesejado) {

@@ -24,7 +24,6 @@ import mppb.restapi.cursos.feature.inscricao.enums.SituacaoInscricaoEnum;
 import mppb.restapi.cursos.feature.inscricao.repository.InscricaoConfirmacaoTokenRepository;
 import mppb.restapi.cursos.feature.inscricao.repository.InscricaoRepository;
 import mppb.restapi.cursos.feature.lookup.entities.PublicoAlvo;
-import mppb.restapi.cursos.feature.lookup.repository.PublicoAlvoRepository;
 import mppb.restapi.cursos.feature.participante.dto.CriarInscricaoDto;
 import mppb.restapi.cursos.feature.participante.dto.InscricaoPublicaDto;
 import mppb.restapi.cursos.feature.participante.dto.ParticipanteDto;
@@ -70,7 +69,6 @@ public class InscricaoService extends AbstractService<Inscricao, Long> {
     private final ParticipanteRepository participanteRepository;
     private final EmailService emailService;
     private final FrequenciaService frequenciaService;
-    private final PublicoAlvoRepository publicoAlvoRepository;
 
     public InscricaoService(EntityManager entityManager,
                             InscricaoRepository inscricaoRepository,
@@ -82,8 +80,7 @@ public class InscricaoService extends AbstractService<Inscricao, Long> {
                             ServidorService servidorService,
                             ParticipanteRepository participanteRepository,
                             EmailService emailService,
-                            @Lazy FrequenciaService frequenciaService,
-                            PublicoAlvoRepository publicoAlvoRepository) {
+                            @Lazy FrequenciaService frequenciaService) {
         super(entityManager, inscricaoRepository);
         this.inscricaoRepository = inscricaoRepository;
         this.cursoRepository = cursoRepository;
@@ -95,7 +92,6 @@ public class InscricaoService extends AbstractService<Inscricao, Long> {
         this.participanteRepository = participanteRepository;
         this.emailService = emailService;
         this.frequenciaService = frequenciaService;
-        this.publicoAlvoRepository = publicoAlvoRepository;
     }
 
     // =================================================================================
@@ -238,20 +234,19 @@ public class InscricaoService extends AbstractService<Inscricao, Long> {
         Curso curso = getCursoByHashAndValidarPeriodo(hash);
 
         validarPublicoAlvoExterno(curso);
+        PublicoAlvo publicoAlvo = obterPublicoAlvoExterno(curso, dto.getIdPublicoAlvo());
 
         // Delega a lógica de criação/busca de participante
         Participante participante = participanteService.findOrCreateParticipanteExterno(dto);
 
         validarInscricaoDuplicada(curso, participante);
 
-        // TODO: RN015 - Implementar a validação de público-alvo aqui
-
         Inscricao novaInscricao = new Inscricao();
         novaInscricao.setCurso(curso);
         novaInscricao.setParticipante(participante);
         novaInscricao.setDataInscricao(LocalDateTime.now());
         novaInscricao.setSituacao(SituacaoInscricaoEnum.INSCRITO); // Efetivado imediatamente
-        aplicarPublicoAlvoExterno(novaInscricao, dto);
+        novaInscricao.setPublicoAlvo(publicoAlvo);
         aplicarDadosAcessibilidade(novaInscricao, dto.getPcd(), dto.getNecessidadeEspecial());
         aplicarDeclaracaoCriteriosPublicoAlvo(
                 novaInscricao, curso, dto.getDeclaracaoCriteriosPublicoAlvo());
@@ -456,15 +451,15 @@ public class InscricaoService extends AbstractService<Inscricao, Long> {
         }
     }
 
-    private void aplicarPublicoAlvoExterno(Inscricao inscricao, InscricaoPublicaDto dto) {
-        if (dto.getIdPublicoAlvo() == null) {
+    private PublicoAlvo obterPublicoAlvoExterno(Curso curso, Long idPublicoAlvo) {
+        if (idPublicoAlvo == null) {
             throw new BusinessRuleException("O público-alvo é obrigatório para inscrição de participante externo.");
         }
 
-        PublicoAlvo publicoAlvo = publicoAlvoRepository.findById(dto.getIdPublicoAlvo())
-                .orElseThrow(() -> new BusinessRuleException("Público-alvo informado não encontrado."));
-
-        inscricao.setPublicoAlvo(publicoAlvo);
+        return curso.publicosAlvoExternos()
+                .filter(publico -> idPublicoAlvo.equals(publico.getId()))
+                .findFirst()
+                .orElseThrow(() -> new BusinessRuleException("Selecione um público-alvo externo definido para este curso."));
     }
 
     private void aplicarDadosAcessibilidade(Inscricao inscricao, Boolean pcd, String necessidadeEspecial) {
@@ -533,10 +528,7 @@ public class InscricaoService extends AbstractService<Inscricao, Long> {
     }
 
     private void validarPublicoAlvoExterno(Curso curso) {
-        boolean permiteExterno = curso.getPublicosAlvo() != null && curso.getPublicosAlvo().stream()
-                .anyMatch(publico -> "E".equalsIgnoreCase(publico.getInternoExterno()));
-
-        if (!permiteExterno) {
+        if (curso.publicosAlvoExternos().findAny().isEmpty()) {
             throw new BusinessRuleException("Este participante não pode ser inscrito porque o curso não permite público externo.");
         }
     }
