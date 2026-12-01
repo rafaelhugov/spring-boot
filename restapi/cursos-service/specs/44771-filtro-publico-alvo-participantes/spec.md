@@ -18,3 +18,4 @@ Chamado GLPI #44771: Adicionar o filtro por público-alvo na lista de participan
    - O filtro deve funcionar tanto para públicos-alvo externos (`Inscricao.publicoAlvo.id`) quanto para públicos-alvo internos (considerando `Inscricao.publicoAlvo.id` ou correspondência via RH para inscrições internas existentes).
 3. **Exportação Excel (`InscricaoExcelExporter`):**
    - Incluir coluna `Público-Alvo` preenchida com `publicoAlvoLabel`.
+

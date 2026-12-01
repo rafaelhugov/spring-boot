@@ -7,3 +7,4 @@
 5. Atualizar `CursoController` (`findAll` e `exportarParaExcel`) para receber `publicoAlvoId`.
 6. Atualizar `InscricaoExcelExporter` para incluir a coluna `Público-Alvo`.
 7. Criar/atualizar testes unitários cobrindo resolução de label interno/externo, filtro por público-alvo interno/externo e exportação Excel.
+
