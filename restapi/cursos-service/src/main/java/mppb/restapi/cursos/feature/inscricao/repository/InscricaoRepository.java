@@ -27,54 +27,71 @@ public interface InscricaoRepository extends BaseRepository<Inscricao, Long> {
      * @param pageable As informações de paginação.
      * @return Uma página de inscrições filtradas com os participantes já carregados.
      */
-    @Query(value = "SELECT i FROM Inscricao i JOIN FETCH i.participante p " +
-            "WHERE i.curso.id = :cursoId " +
-            "AND (:nome IS NULL OR (lower(function('funcaosemacentos', COALESCE(p.nome, p.nomeServidor, ''))) LIKE :nome " +
-            "OR lower(function('funcaosemacentos', COALESCE(p.email, p.emailServidor, ''))) LIKE :nome)) " +
-            "AND (:situacao IS NULL OR i.situacao = :situacao)",
-            countQuery = "SELECT count(i) FROM Inscricao i JOIN i.participante p " +
-            "WHERE i.curso.id = :cursoId " +
-            "AND (:nome IS NULL OR (lower(function('funcaosemacentos', COALESCE(p.nome, p.nomeServidor, ''))) LIKE :nome " +
-            "OR lower(function('funcaosemacentos', COALESCE(p.email, p.emailServidor, ''))) LIKE :nome)) " +
-            "AND (:situacao IS NULL OR i.situacao = :situacao)")
-    Page<Inscricao> findAllByCursoIdWithFilters(
-            @Param("cursoId") Long cursoId,
-            @Param("nome") String nome,
-            @Param("situacao") mppb.restapi.cursos.feature.inscricao.enums.SituacaoInscricaoEnum situacao,
-            Pageable pageable);
-
-    @Query(value = "SELECT i FROM Inscricao i JOIN FETCH i.participante p " +
+    @Query(value = "SELECT i FROM Inscricao i JOIN FETCH i.participante p LEFT JOIN FETCH i.publicoAlvo " +
             "WHERE i.curso.id = :cursoId " +
             "AND (:nome IS NULL OR (lower(function('funcaosemacentos', COALESCE(p.nome, p.nomeServidor, ''))) LIKE :nome " +
             "OR lower(function('funcaosemacentos', COALESCE(p.email, p.emailServidor, ''))) LIKE :nome)) " +
             "AND (:situacao IS NULL OR i.situacao = :situacao) " +
+            "AND (:publicoAlvoId IS NULL OR i.publicoAlvo.id = :publicoAlvoId)",
+            countQuery = "SELECT count(i) FROM Inscricao i JOIN i.participante p " +
+            "WHERE i.curso.id = :cursoId " +
+            "AND (:nome IS NULL OR (lower(function('funcaosemacentos', COALESCE(p.nome, p.nomeServidor, ''))) LIKE :nome " +
+            "OR lower(function('funcaosemacentos', COALESCE(p.email, p.emailServidor, ''))) LIKE :nome)) " +
+            "AND (:situacao IS NULL OR i.situacao = :situacao) " +
+            "AND (:publicoAlvoId IS NULL OR i.publicoAlvo.id = :publicoAlvoId)")
+    Page<Inscricao> findAllByCursoIdWithFilters(
+            @Param("cursoId") Long cursoId,
+            @Param("nome") String nome,
+            @Param("situacao") mppb.restapi.cursos.feature.inscricao.enums.SituacaoInscricaoEnum situacao,
+            @Param("publicoAlvoId") Long publicoAlvoId,
+            Pageable pageable);
+
+    default Page<Inscricao> findAllByCursoIdWithFilters(
+            Long cursoId,
+            String nome,
+            mppb.restapi.cursos.feature.inscricao.enums.SituacaoInscricaoEnum situacao,
+            Pageable pageable) {
+        return findAllByCursoIdWithFilters(cursoId, nome, situacao, null, pageable);
+    }
+
+    @Query(value = "SELECT i FROM Inscricao i JOIN FETCH i.participante p LEFT JOIN FETCH i.publicoAlvo " +
+            "WHERE i.curso.id = :cursoId " +
+            "AND (:nome IS NULL OR (lower(function('funcaosemacentos', COALESCE(p.nome, p.nomeServidor, ''))) LIKE :nome " +
+            "OR lower(function('funcaosemacentos', COALESCE(p.email, p.emailServidor, ''))) LIKE :nome)) " +
+            "AND (:situacao IS NULL OR i.situacao = :situacao) " +
+            "AND (:publicoAlvoId IS NULL OR i.publicoAlvo.id = :publicoAlvoId) " +
             "ORDER BY lower(function('funcaosemacentos', COALESCE(p.nome, p.nomeServidor, ''))) ASC",
             countQuery = "SELECT count(i) FROM Inscricao i JOIN i.participante p " +
             "WHERE i.curso.id = :cursoId " +
             "AND (:nome IS NULL OR (lower(function('funcaosemacentos', COALESCE(p.nome, p.nomeServidor, ''))) LIKE :nome " +
             "OR lower(function('funcaosemacentos', COALESCE(p.email, p.emailServidor, ''))) LIKE :nome)) " +
-            "AND (:situacao IS NULL OR i.situacao = :situacao)")
+            "AND (:situacao IS NULL OR i.situacao = :situacao) " +
+            "AND (:publicoAlvoId IS NULL OR i.publicoAlvo.id = :publicoAlvoId)")
     Page<Inscricao> findAllByCursoIdWithFiltersOrderByNomeAsc(
             @Param("cursoId") Long cursoId,
             @Param("nome") String nome,
             @Param("situacao") mppb.restapi.cursos.feature.inscricao.enums.SituacaoInscricaoEnum situacao,
+            @Param("publicoAlvoId") Long publicoAlvoId,
             Pageable pageable);
 
-    @Query(value = "SELECT i FROM Inscricao i JOIN FETCH i.participante p " +
+    @Query(value = "SELECT i FROM Inscricao i JOIN FETCH i.participante p LEFT JOIN FETCH i.publicoAlvo " +
             "WHERE i.curso.id = :cursoId " +
             "AND (:nome IS NULL OR (lower(function('funcaosemacentos', COALESCE(p.nome, p.nomeServidor, ''))) LIKE :nome " +
             "OR lower(function('funcaosemacentos', COALESCE(p.email, p.emailServidor, ''))) LIKE :nome)) " +
             "AND (:situacao IS NULL OR i.situacao = :situacao) " +
+            "AND (:publicoAlvoId IS NULL OR i.publicoAlvo.id = :publicoAlvoId) " +
             "ORDER BY lower(function('funcaosemacentos', COALESCE(p.nome, p.nomeServidor, ''))) DESC",
             countQuery = "SELECT count(i) FROM Inscricao i JOIN i.participante p " +
             "WHERE i.curso.id = :cursoId " +
             "AND (:nome IS NULL OR (lower(function('funcaosemacentos', COALESCE(p.nome, p.nomeServidor, ''))) LIKE :nome " +
             "OR lower(function('funcaosemacentos', COALESCE(p.email, p.emailServidor, ''))) LIKE :nome)) " +
-            "AND (:situacao IS NULL OR i.situacao = :situacao)")
+            "AND (:situacao IS NULL OR i.situacao = :situacao) " +
+            "AND (:publicoAlvoId IS NULL OR i.publicoAlvo.id = :publicoAlvoId)")
     Page<Inscricao> findAllByCursoIdWithFiltersOrderByNomeDesc(
             @Param("cursoId") Long cursoId,
             @Param("nome") String nome,
             @Param("situacao") mppb.restapi.cursos.feature.inscricao.enums.SituacaoInscricaoEnum situacao,
+            @Param("publicoAlvoId") Long publicoAlvoId,
             Pageable pageable);
 
     @Query(value = "SELECT i FROM Inscricao i JOIN FETCH i.participante " +

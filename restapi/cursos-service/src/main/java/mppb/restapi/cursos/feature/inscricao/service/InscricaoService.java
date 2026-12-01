@@ -33,6 +33,7 @@ import mppb.restapi.cursos.feature.participante.enums.TipoParticipanteEnum;
 import mppb.restapi.cursos.feature.participante.repository.ParticipanteRepository;
 import mppb.restapi.cursos.feature.participante.service.ParticipanteService;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -103,9 +104,16 @@ public class InscricaoService extends AbstractService<Inscricao, Long> {
      */
     @Transactional
     public Page<Inscricao> findAllByCursoId(Long cursoId, String nome, String situacao, Pageable pageable) {
-        if (!cursoRepository.existsById(cursoId)) {
-            throw new NotFoundException("Curso não encontrado: " + cursoId);
-        }
+        return findAllByCursoId(cursoId, nome, situacao, null, pageable);
+    }
+
+    /**
+     * Busca inscrições para o fluxo administrativo (paginado) com filtros, incluindo público-alvo.
+     */
+    @Transactional
+    public Page<Inscricao> findAllByCursoId(Long cursoId, String nome, String situacao, Long publicoAlvoId, Pageable pageable) {
+        Curso curso = cursoRepository.findById(cursoId)
+                .orElseThrow(() -> new NotFoundException("Curso não encontrado: " + cursoId));
 
         frequenciaService.consolidarFrequenciasPorCurso(cursoId);
 
@@ -135,18 +143,54 @@ public class InscricaoService extends AbstractService<Inscricao, Long> {
             pageable = PageRequest.of(0, 10000, pageable.getSort());
         }
 
+        PublicoAlvo publicoFiltro = resolverPublicoAlvoFiltro(curso, publicoAlvoId);
+        if (publicoAlvoId != null && publicoFiltro == null) {
+            return Page.empty(pageable);
+        }
+
+        if (publicoFiltro != null && "I".equalsIgnoreCase(publicoFiltro.getInternoExterno())) {
+            Page<Inscricao> todos = executarConsultaComOrdenacao(cursoId, nomeFiltro, situacaoEnum, null, Pageable.unpaged());
+            List<Inscricao> filtrados = todos.getContent().stream()
+                    .filter(inscricao -> inscricaoCorrespondeAoPublicoInterno(inscricao, publicoFiltro))
+                    .collect(Collectors.toList());
+
+            if (pageable.isUnpaged()) {
+                return new PageImpl<>(filtrados, pageable, filtrados.size());
+            }
+            int start = (int) pageable.getOffset();
+            if (start >= filtrados.size()) {
+                return new PageImpl<>(List.of(), pageable, filtrados.size());
+            }
+            int end = Math.min(start + pageable.getPageSize(), filtrados.size());
+            return new PageImpl<>(filtrados.subList(start, end), pageable, filtrados.size());
+        }
+
+        return executarConsultaComOrdenacao(cursoId, nomeFiltro, situacaoEnum, publicoAlvoId, pageable);
+    }
+
+    private Page<Inscricao> executarConsultaComOrdenacao(
+            Long cursoId,
+            String nomeFiltro,
+            SituacaoInscricaoEnum situacaoEnum,
+            Long publicoAlvoId,
+            Pageable pageable) {
         Optional<Sort.Order> nomeSort = pageable.getSort().stream()
                 .filter(order -> "participante.nome".equals(order.getProperty()))
                 .findFirst();
         if (nomeSort.isPresent()) {
-            Pageable pageableSemSort = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize());
+            Pageable pageableSemSort = pageable.isPaged()
+                    ? PageRequest.of(pageable.getPageNumber(), pageable.getPageSize())
+                    : Pageable.unpaged();
             if (nomeSort.get().isDescending()) {
-                return inscricaoRepository.findAllByCursoIdWithFiltersOrderByNomeDesc(cursoId, nomeFiltro, situacaoEnum, pageableSemSort);
+                return inscricaoRepository.findAllByCursoIdWithFiltersOrderByNomeDesc(
+                        cursoId, nomeFiltro, situacaoEnum, publicoAlvoId, pageableSemSort);
             }
-            return inscricaoRepository.findAllByCursoIdWithFiltersOrderByNomeAsc(cursoId, nomeFiltro, situacaoEnum, pageableSemSort);
+            return inscricaoRepository.findAllByCursoIdWithFiltersOrderByNomeAsc(
+                    cursoId, nomeFiltro, situacaoEnum, publicoAlvoId, pageableSemSort);
         }
 
-        return inscricaoRepository.findAllByCursoIdWithFilters(cursoId, nomeFiltro, situacaoEnum, pageable);
+        return inscricaoRepository.findAllByCursoIdWithFilters(
+                cursoId, nomeFiltro, situacaoEnum, publicoAlvoId, pageable);
     }
 
     /**
@@ -176,6 +220,10 @@ public class InscricaoService extends AbstractService<Inscricao, Long> {
         novaInscricao.setParticipante(participante);
         novaInscricao.setDataInscricao(LocalDateTime.now());
         novaInscricao.setSituacao(SituacaoInscricaoEnum.INSCRITO); // Efetivado imediatamente
+        if (participante.getTipo() == TipoParticipanteEnum.INTERNO && participante.getIdServidor() != null) {
+            resolverPublicoAlvoInternoParaInscricao(curso, participante.getIdServidor())
+                    .ifPresent(novaInscricao::setPublicoAlvo);
+        }
         aplicarDadosAcessibilidade(novaInscricao, dto.getPcd(), dto.getNecessidadeEspecial());
         aplicarDeclaracaoCriteriosPublicoAlvo(
                 novaInscricao, curso, dto.getDeclaracaoCriteriosPublicoAlvo());
@@ -400,13 +448,21 @@ public class InscricaoService extends AbstractService<Inscricao, Long> {
      */
     @Transactional
     public ByteArrayInputStream exportarParaExcel(Long cursoId, String nome, String situacao) throws IOException {
+        return exportarParaExcel(cursoId, nome, situacao, null);
+    }
+
+    /**
+     * Gera um arquivo Excel com a lista de inscritos filtrada, incluindo público-alvo.
+     */
+    @Transactional
+    public ByteArrayInputStream exportarParaExcel(Long cursoId, String nome, String situacao, Long publicoAlvoId) throws IOException {
         // Busca sem paginação (Pageable.unpaged()) para exportar todos os registros filtrados
-        Page<Inscricao> page = findAllByCursoId(cursoId, nome, situacao, Pageable.unpaged());
-        
+        Page<Inscricao> page = findAllByCursoId(cursoId, nome, situacao, publicoAlvoId, Pageable.unpaged());
+
         List<InscricaoDto> dtos = page.getContent().stream()
                 .map(this::toDto)
                 .collect(Collectors.toList());
-                
+
         return InscricaoExcelExporter.exportToExcel(dtos);
     }
 
@@ -422,6 +478,7 @@ public class InscricaoService extends AbstractService<Inscricao, Long> {
         InscricaoDto dto = inscricaoConverter.toDto(inscricao);
         ParticipanteDto enrichedParticipanteDto = participanteService.toEnrichedDto(inscricao.getParticipante());
         dto.setParticipante(enrichedParticipanteDto);
+        dto.setPublicoAlvoLabel(resolverPublicoAlvoLabel(inscricao));
         return dto;
     }
 
@@ -569,6 +626,121 @@ public class InscricaoService extends AbstractService<Inscricao, Long> {
 
     private boolean contemPublico(Set<String> publicosInternos, String termo) {
         return publicosInternos.stream().anyMatch(publico -> publico.contains(termo));
+    }
+
+    private String resolverPublicoAlvoLabel(Inscricao inscricao) {
+        Participante participante = inscricao.getParticipante();
+        if (participante != null && participante.getTipo() == TipoParticipanteEnum.INTERNO) {
+            if (participante.getIdServidor() != null) {
+                Optional<String> labelServidor = servidorService.buscarServidorPorId(participante.getIdServidor())
+                        .map(this::resolverLabelInternoPorServidor);
+                if (labelServidor.isPresent()) {
+                    return labelServidor.get();
+                }
+            }
+            if (inscricao.getPublicoAlvo() != null && inscricao.getPublicoAlvo().getNome() != null) {
+                return formatarLabelPublicoInterno(inscricao.getPublicoAlvo().getNome());
+            }
+            return "Interno";
+        }
+
+        if (inscricao.getPublicoAlvo() != null && inscricao.getPublicoAlvo().getNome() != null) {
+            return inscricao.getPublicoAlvo().getNome();
+        }
+        return "Público Externo";
+    }
+
+    private String resolverLabelInternoPorServidor(ServidorProjection servidor) {
+        String tipoCargo = normalizar(servidor.getTipoCargoNome());
+        String cargo = normalizar(servidor.getCargoNome());
+
+        if (cargo.contains("ESTAGIAR") || tipoCargo.contains("ESTAGIAR")) {
+            return "Estagiário";
+        }
+        if (cargo.contains("ASSESSOR")) {
+            return "Assessor";
+        }
+        if (tipoCargo.contains("MEMBRO")) {
+            return "Membro";
+        }
+        if (tipoCargo.contains("SERVIDOR")) {
+            return "Servidor";
+        }
+        return "Interno";
+    }
+
+    private String formatarLabelPublicoInterno(String nomePublico) {
+        String normalizado = normalizar(nomePublico);
+        if (normalizado.contains("ESTAGIAR")) {
+            return "Estagiário";
+        }
+        if (normalizado.contains("ASSESSOR")) {
+            return "Assessor";
+        }
+        if (normalizado.contains("MEMBRO")) {
+            return "Membro";
+        }
+        if (normalizado.contains("SERVIDOR")) {
+            return "Servidor";
+        }
+        return nomePublico;
+    }
+
+    private PublicoAlvo resolverPublicoAlvoFiltro(Curso curso, Long publicoAlvoId) {
+        if (publicoAlvoId == null || curso.getPublicosAlvo() == null) {
+            return null;
+        }
+        return curso.getPublicosAlvo().stream()
+                .filter(publico -> publicoAlvoId.equals(publico.getId()))
+                .findFirst()
+                .orElse(null);
+    }
+
+    private boolean inscricaoCorrespondeAoPublicoInterno(Inscricao inscricao, PublicoAlvo publicoFiltro) {
+        Participante participante = inscricao.getParticipante();
+        if (participante == null || participante.getTipo() != TipoParticipanteEnum.INTERNO) {
+            return false;
+        }
+        if (inscricao.getPublicoAlvo() != null && publicoFiltro.getId().equals(inscricao.getPublicoAlvo().getId())) {
+            return true;
+        }
+        if (participante.getIdServidor() == null) {
+            return false;
+        }
+        return servidorService.buscarServidorPorId(participante.getIdServidor())
+                .map(servidor -> servidorCorrespondeAoPublicoInterno(servidor, publicoFiltro))
+                .orElse(false);
+    }
+
+    private Optional<PublicoAlvo> resolverPublicoAlvoInternoParaInscricao(Curso curso, Integer idServidor) {
+        if (curso.getPublicosAlvo() == null || curso.getPublicosAlvo().isEmpty()) {
+            return Optional.empty();
+        }
+        return servidorService.buscarServidorPorId(idServidor)
+                .flatMap(servidor -> curso.getPublicosAlvo().stream()
+                        .filter(publico -> "I".equalsIgnoreCase(publico.getInternoExterno()))
+                        .filter(publico -> servidorCorrespondeAoPublicoInterno(servidor, publico))
+                        .findFirst());
+    }
+
+    private boolean servidorCorrespondeAoPublicoInterno(ServidorProjection servidor, PublicoAlvo publico) {
+        String nomePublico = normalizar(publico.getNome());
+        String tipoCargo = normalizar(servidor.getTipoCargoNome());
+        String cargo = normalizar(servidor.getCargoNome());
+
+        if (nomePublico.contains("ESTAGIAR")) {
+            return cargo.contains("ESTAGIAR") || tipoCargo.contains("ESTAGIAR");
+        }
+        if (nomePublico.contains("ASSESSOR")) {
+            return cargo.contains("ASSESSOR");
+        }
+        if (nomePublico.contains("MEMBRO")) {
+            return tipoCargo.contains("MEMBRO");
+        }
+        if (nomePublico.contains("SERVIDOR")) {
+            return tipoCargo.contains("SERVIDOR");
+        }
+        return false;
     }
 
     private String normalizar(String valor) {

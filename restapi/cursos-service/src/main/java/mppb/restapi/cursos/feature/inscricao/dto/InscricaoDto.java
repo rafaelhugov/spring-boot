@@ -24,6 +24,7 @@ public class InscricaoDto {
     private String criteriosPublicoAlvoDeclarados;
     private ParticipanteDto participante;
     private PublicoAlvoDto publicoAlvo;
+    private String publicoAlvoLabel;
     private Boolean possuiFrequenciaManual;
 
 }
