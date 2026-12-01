@@ -14,7 +14,7 @@ import java.util.List;
 
 public class InscricaoExcelExporter {
 
-    private static final String[] HEADERS = {"Nome do Participante", "E-mail", "Cargo", "Lotação", "Designação", "PcD", "Necessidade Especial", "Situação", "Data de Inscrição"};
+    private static final String[] HEADERS = {"Nome do Participante", "E-mail", "Público-Alvo", "Cargo", "Lotação", "Designação", "PcD", "Necessidade Especial", "Situação", "Data de Inscrição"};
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss");
 
     public static ByteArrayInputStream exportToExcel(List<InscricaoDto> inscricoes) throws IOException {
@@ -46,15 +46,16 @@ public class InscricaoExcelExporter {
 
                 row.createCell(0).setCellValue(participante != null && participante.getNome() != null ? participante.getNome() : "");
                 row.createCell(1).setCellValue(participante != null && participante.getEmail() != null ? participante.getEmail() : "");
-                row.createCell(2).setCellValue(participante != null && participante.getCargo() != null ? participante.getCargo() : "");
-                row.createCell(3).setCellValue(isInterno && participante.getLotacao() != null ? participante.getLotacao() : "");
-                row.createCell(4).setCellValue(isInterno && participante.getDesignacao() != null ? participante.getDesignacao() : "");
-                row.createCell(5).setCellValue(Boolean.TRUE.equals(inscricao.getPcd()) ? "Sim" : "Não");
-                row.createCell(6).setCellValue(inscricao.getNecessidadeEspecial() != null ? inscricao.getNecessidadeEspecial() : "");
-                row.createCell(7).setCellValue(inscricao.getSituacao() != null ? inscricao.getSituacao() : "");
+                row.createCell(2).setCellValue(inscricao.getPublicoAlvoLabel() != null ? inscricao.getPublicoAlvoLabel() : "");
+                row.createCell(3).setCellValue(participante != null && participante.getCargo() != null ? participante.getCargo() : "");
+                row.createCell(4).setCellValue(isInterno && participante.getLotacao() != null ? participante.getLotacao() : "");
+                row.createCell(5).setCellValue(isInterno && participante.getDesignacao() != null ? participante.getDesignacao() : "");
+                row.createCell(6).setCellValue(Boolean.TRUE.equals(inscricao.getPcd()) ? "Sim" : "Não");
+                row.createCell(7).setCellValue(inscricao.getNecessidadeEspecial() != null ? inscricao.getNecessidadeEspecial() : "");
+                row.createCell(8).setCellValue(inscricao.getSituacao() != null ? inscricao.getSituacao() : "");
 
                 if (inscricao.getDataInscricao() != null) {
-                    row.createCell(8).setCellValue(inscricao.getDataInscricao().format(DATE_FORMATTER));
+                    row.createCell(9).setCellValue(inscricao.getDataInscricao().format(DATE_FORMATTER));
                 }
             }
 
