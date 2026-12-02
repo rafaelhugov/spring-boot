@@ -1,0 +1,78 @@
+server:
+  port: ${PORT:8080}
+
+project:
+  name: @project.name@
+  version: @project.version@
+  description: @project.description@
+  openapi:
+    url: ${PROJECT_OPENAPI_URL:http://localhost:${server.port}/}
+
+sistema:
+  sigla: SISPLAG
+
+api:
+  auth:
+    url: "${AUTH_SERVICE_URL:https://auth-api.mppb.mp.br}"
+
+spring:
+  main:
+    allow-bean-definition-overriding: true
+  application:
+    name: sisplag-service
+  profiles:
+    # prod     = usar em produção (secure)
+    # dev      = usar em desenvolvimento (trace)
+    # insecure = dispensa exigência de token de autorização nas chamadas
+    # trace    = força incluir trace na resposta http de erros em qualquer ambiente
+    active: ${SPRING_PROFILES_ACTIVE:dev,insecure}
+
+  http:
+    encoding:
+      enabled: true
+      charset: UTF-8
+      force: true
+
+  datasource:
+    url: "jdbc:h2:mem:boilerdb;DB_CLOSE_DELAY=-1;INIT=CREATE SCHEMA IF NOT EXISTS administrador\\;CREATE SCHEMA IF NOT EXISTS autorizacao"
+    driverClassName: org.h2.Driver
+    username: sa
+    password: password
+
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+
+  jpa:
+    database-platform: org.hibernate.dialect.H2Dialect
+    hibernate:
+      ddl-auto: update
+    show-sql: ${JPA_SHOW_SQL:true}
+    properties:
+      hibernate:
+        format_sql: ${JPA_FORMAT_SQL:false}
+    defer-datasource-initialization: true
+
+  sql:
+    init:
+      mode: always
+
+  jackson:
+    deserialization:
+      FAIL_ON_UNKNOWN_PROPERTIES: false
+    serialization:
+      write-dates-as-timestamps: false
+    date-format: yyyy-MM-dd
+
+cors:
+  enabled: ${CORS_ENABLED:false}
+  access-control-headers:
+    allow-origin: ${ACCESS_CONTROL_ALLOW_ORIGIN:*}
+    allow-credentials: ${ACCESS_CONTROL_ALLOW_CREDENTIALS:false}
+
+logging:
+  level:
+    br.gov.mppb.sisplag: DEBUG
+    mppb.restapi.common: DEBUG
+    org.springframework.security: INFO

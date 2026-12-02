@@ -1,0 +1,41 @@
+projeto: SISPLAG
+
+glpi:
+  chamado_principal: 44800
+  chamado_demanda: null
+  url: https://suporteditec.mppb.mp.br/front/ticket.form.php?id=44800
+  status: nao_verificado
+  autorizacao:
+    situacao: pendente
+    responsavel: null
+    evidencia: null
+
+demanda:
+  tipo: null # feature | hotfix | melhoria | refatoracao | configuracao
+  titulo: null
+  objetivo: null
+  escopo_incluido: []
+  escopo_excluido: []
+  criterios_aceite: []
+
+especificacao:
+  processo: spec-kit
+  identificador: null # ex: 44800-cadastro-mapa-estrategico
+  fontes: []
+  pendencias: []
+
+implementacao:
+  repositorio: null # ex: mppb-vue/sisplag-web | spring-boot/restapi/sisplag-service | fullstack
+  branch: null # ex: feature/glpi#<numero>-<slug>
+  merge_request: null
+  commits: []
+
+qualidade:
+  testes_exigidos: []
+  testes_executados: []
+  revisao_independente: pendente
+
+homologacao:
+  responsavel: null
+  situacao: pendente
+  evidencia: null
