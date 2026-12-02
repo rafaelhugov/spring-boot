@@ -17,3 +17,4 @@
 1. Cadastrar a sigla oficial `SISPLAG` e os 6 perfis no portal corporativo de autorizações do MPPB.
 2. Elaborar a **matriz de autorização por funcionalidade**, detalhando permissões por rota/endpoint e regras contextuais por projeto e usuário.
 3. Validar a matriz junto à SEPLAG e à DITEC antes de implementar restrições `@PreAuthorize` no `sisplag-service` e guards no `sisplag-web`.
+

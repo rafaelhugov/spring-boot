@@ -1,0 +1,75 @@
+projeto: SISPLAG
+
+glpi:
+  chamado_principal: 44800
+  chamado_demanda: 44800
+  url: https://suporteditec.mppb.mp.br/front/ticket.form.php?id=44800
+  status: nao_verificado # Sem acesso direto à API do GLPI neste ambiente
+  autorizacao:
+    situacao: autorizado_para_especificacao
+    responsavel: Rafael Vasconcelos
+    evidencia: "Autorização expressa em 02/12/2026 restrita à SPEC-001 (especificação, esclarecimento e preparação documental, sem implementação de negócio nem homologação funcional da SEPLAG)."
+
+demanda:
+  tipo: feature
+  titulo: "SPEC-001 — Cadastro do Mapa Estratégico"
+  objetivo: "Especificar os cadastros de ciclos de planejamento, objetivos estratégicos, programas, ações, associações, elementos não vinculados ao Mapa Estratégico e manutenção pela SEPLAG, preparando a base para futura vinculação de propostas de projetos (SPEC-002)."
+  escopo_incluido:
+    - "Cadastro e manutenção de ciclos de planejamento pela SEPLAG"
+    - "Cadastro e manutenção de objetivos estratégicos"
+    - "Cadastro e manutenção de programas e ações"
+    - "Associações entre elementos estratégicos e suporte a elementos fora do Mapa Estratégico"
+    - "Consulta, filtros e manutenção pela SEPLAG (referência visual Telas 03 e 04 da Proposta v4)"
+    - "Preparação estrutural para vínculo futuro com propostas de projetos (SPEC-002)"
+  escopo_excluido:
+    - "Implementação de código de negócio (frontend ou backend)"
+    - "Especificação ou implementação de tramitação de propostas (SPEC-002 / art. 30)"
+    - "Cadastro corporativo de perfis no sistema de autorizações"
+    - "Alterações em outros sistemas dos monorepositórios (Cursos, Athena, CEAP, Mobile, etc.)"
+  criterios_aceite:
+    - "Especificação funcional completa (RF-MAP-*, RN-MAP-*, modelo conceitual, fluxos, Given/When/Then, matriz de rastreabilidade)"
+    - "Esclarecimentos e pendências registrados explicitamente sem invenção de regras"
+    - "Revisão independente concluída sem pendências bloqueantes"
+
+especificacao:
+  processo: spec-kit
+  identificador: 44800-001-cadastro-mapa-estrategico
+  diretorio_frontend: mppb-vue/sisplag-web/specs/44800-001-cadastro-mapa-estrategico
+  diretorio_backend: spring-boot/restapi/sisplag-service/specs/44800-001-cadastro-mapa-estrategico
+  fontes:
+    disponiveis_no_workspace:
+      - "docs/descoberta/Transcricoes_Reuniao_SEPLAG.md (fonte histórica sujeita a validação posterior)"
+      - "Diretrizes da reunião de 01/12/2026 e referências da Proposta v4 registradas na demanda GLPI #44800"
+    referenciadas_nao_localizadas_no_workspace:
+      - "Mapa Estratégico 2022-2029 do MPPB (arquivo completo)"
+      - "Proposta de Telas e Regras de Negócio v4 - SEPLAG (Telas 03 e 04)"
+      - "Questionário de Validação v0.7 respondido"
+      - "Minuta do Ato PGJ de 03/11/2026"
+      - "Anotações de Daniel/DGEP"
+      - "Planilhas de programas e ações cadastradas"
+      - "PGA nº 001.2026.099407"
+  pendencias:
+    - "Validar campos exatos, obrigatoriedades e layout das Telas 03 e 04 da Proposta v4"
+    - "Confirmar cardinalidades exatas entre Ciclos, Objetivos, Programas e Ações"
+    - "Confirmar regras de vigência, inativação e exclusão lógica para elementos vinculados a projetos"
+    - "Confirmar se o perfil Gestor possui permissão de manutenção ou apenas consulta no Mapa Estratégico"
+    - "Disponibilizar no repositório documental os anexos referenciados (Proposta v4, Minuta 03/11/2026, Questionário v0.7, planilhas)"
+
+implementacao:
+  repositorio: "fullstack (mppb-vue/sisplag-web + spring-boot/restapi/sisplag-service)"
+  branch: feature/glpi#44800-cadastro-mapa-estrategico
+  branch_base: feature/glpi#44800-inicializacao-sisplag
+  merge_request: null
+  commits: []
+
+qualidade:
+  testes_exigidos:
+    - "Revisão independente da especificação (SPEC-001)"
+    - "Verificação de consistência Spec Kit"
+  testes_executados: []
+  revisao_independente: aprovado_com_ressalvas
+
+homologacao:
+  responsavel: SEPLAG/MPPB
+  situacao: pendente
+  evidencia: null
