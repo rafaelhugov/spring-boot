@@ -38,22 +38,22 @@ especificacao:
   diretorio_backend: spring-boot/restapi/sisplag-service/specs/44800-001-cadastro-mapa-estrategico
   fontes:
     disponiveis_no_workspace:
+      - "mppb-vue/sisplag-web/docs/descoberta/MAPA ESTRATEGICO 2022-2029.pdf (PDF gráfico)"
+      - "mppb-vue/sisplag-web/docs/descoberta/SISPLAG_proposta_de_telas_v4.pdf (Telas 03 e 04)"
+      - "mppb-vue/sisplag-web/docs/descoberta/SISPLAG_Questionario_Validacao_Cliente_v0 7 4d0f73a1dd9483c88ae001015b674352.md"
+      - "mppb-vue/sisplag-web/docs/descoberta/MINUTA - ATO PGJ - GESTÃO ESTRATÉGICA - EDIÇÃO FINALIZADA - 03_11_2026 (2) (2).pdf (minuta aprovada aguardando assinatura PGJ)"
+      - "mppb-vue/sisplag-web/docs/descoberta/Reunião Jonatha - Daniel - Rafael (TI)_ sistema da SEPLAG - 2026_12_01 10_00 GMT-03_00 - Anotações do Gemini-2.pdf"
+      - "mppb-vue/sisplag-web/docs/descoberta/Anotações SISPLAG.odt (Daniel/DGEP)"
+      - "mppb-vue/sisplag-web/docs/descoberta/Cópia de 2 Programas Cadastrados.xlsx (apenas cabeçalho)"
+      - "mppb-vue/sisplag-web/docs/descoberta/Cópia de 3 Ações Cadastradas.xlsx (apenas cabeçalho)"
       - "docs/descoberta/Transcricoes_Reuniao_SEPLAG.md (fonte histórica sujeita a validação posterior)"
-      - "Diretrizes da reunião de 01/12/2026 e referências da Proposta v4 registradas na demanda GLPI #44800"
     referenciadas_nao_localizadas_no_workspace:
-      - "Mapa Estratégico 2022-2029 do MPPB (arquivo completo)"
-      - "Proposta de Telas e Regras de Negócio v4 - SEPLAG (Telas 03 e 04)"
-      - "Questionário de Validação v0.7 respondido"
-      - "Minuta do Ato PGJ de 03/11/2026"
-      - "Anotações de Daniel/DGEP"
-      - "Planilhas de programas e ações cadastradas"
-      - "PGA nº 001.2026.099407"
+      - "PGA nº 001.2026.099407 (citado no Questionário v0.7 para cronograma/prioridades)"
   pendencias:
-    - "Validar campos exatos, obrigatoriedades e layout das Telas 03 e 04 da Proposta v4"
-    - "Confirmar cardinalidades exatas entre Ciclos, Objetivos, Programas e Ações"
-    - "Confirmar regras de vigência, inativação e exclusão lógica para elementos vinculados a projetos"
-    - "Confirmar se o perfil Gestor possui permissão de manutenção ou apenas consulta no Mapa Estratégico"
-    - "Disponibilizar no repositório documental os anexos referenciados (Proposta v4, Minuta 03/11/2026, Questionário v0.7, planilhas)"
+    - "Confirmar cardinalidades exatas (1:N vs N:N) entre Ciclos, Objetivos, Programas, Ações e múltiplos Gestores"
+    - "Definir regra de cálculo de % de cumprimento, obrigatoriedade de pesos 100% na SPEC-001 e regra de cancelamento/inativação lógica (Anotações Daniel itens 3.2 e 128)"
+    - "Disponibilizar planilhas de programas e ações com dados reais populados"
+    - "Confirmar se o perfil SISPLAG — Gestor possui apenas consulta na SPEC-001"
 
 implementacao:
   repositorio: "fullstack (mppb-vue/sisplag-web + spring-boot/restapi/sisplag-service)"
@@ -67,7 +67,7 @@ qualidade:
     - "Revisão independente da especificação (SPEC-001)"
     - "Verificação de consistência Spec Kit"
   testes_executados: []
-  revisao_independente: aprovado_com_ressalvas
+  revisao_independente: aprovado_com_ressalvas_menores
 
 homologacao:
   responsavel: SEPLAG/MPPB
