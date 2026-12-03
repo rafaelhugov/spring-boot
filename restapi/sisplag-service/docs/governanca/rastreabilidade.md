@@ -24,3 +24,4 @@ Quando uma demanda envolver Frontend (`mppb-vue/sisplag-web`) e Backend (`spring
 - **Merge Request:** criação autorizada no GitLab após validações técnicas e revisão.
 - **Merge e Produção:** merge somente com **aprovação humana** segundo as políticas do GitLab institucional; proibida publicação automática em produção.
 - **Branch `master`:** nunca desenvolver, fazer commit ou merge direto na `master`.
+- **Proxy GitLab interno (`http://10.94.0.83:8132`):** em ambientes de agentes com `http_proxy`/`https_proxy`, usar `git -c http.proxy=` ou configurar `git config --global http.http://10.94.0.83:8132.proxy ""`.
